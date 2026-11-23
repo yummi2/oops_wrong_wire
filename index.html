@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Oops! Wrong Wire</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="cabinet">
+    <header class="top">
+      <span class="brand"><span aria-hidden="true">ϟ</span> OOPS! WRONG WIRE</span>
+    </header>
+    <section id="intro" class="intro" aria-label="Oops! Wrong Wire">
+      <div class="cover">
+        <img src="assets/Key_art/Key_Art_1.png" alt="Oops! Wrong Wire – Laborzeichnung 1 von 4">
+        <img src="assets/Key_art/Key_Art_2.png" alt="Oops! Wrong Wire – Laborzeichnung 2 von 4" hidden>
+        <img src="assets/Key_art/Key_Art_3.png" alt="Oops! Wrong Wire – Laborzeichnung 3 von 4" hidden>
+        <img src="assets/Key_art/Key_Art_4.png" alt="Oops! Wrong Wire – Laborzeichnung 4 von 4" hidden>
+      </div>
+    </section>
+    <section id="menu" class="cover" aria-label="Startbildschirm" hidden>
+      <img src="assets/Asset_1.png" alt="Die Wohnzimmerlampe funktioniert nicht. Finde die richtige Kabelkombination, um sie einzuschalten.">
+      <button id="start" type="button">Start</button>
+    </section>
+    <section id="play" class="cover" aria-label="Labor" hidden>
+      <canvas id="room" width="1280" height="794" tabindex="0" aria-label="Labor. Bewege die Figur mit den Pfeiltasten."></canvas>
+      <p class="controls">Mit den Pfeiltasten bewegen</p>
+      <p id="load-error" role="status" hidden>Das Laborbild konnte nicht geladen werden.</p>
+    </section>
+  </main>
+</body>
+</html>
