@@ -10,7 +10,6 @@ const view = room.getContext("2d");
 const wiring = document.querySelector("#wiring");
 const wireBoard = document.querySelector("#wire-board");
 const wireConfirm = document.querySelector("#wire-confirm");
-const wireMessage = document.querySelector("#wire-message");
 const wireResult = document.querySelector("#wire-result");
 const wireOk = document.querySelector("#wire-ok");
 const livingArt = document.querySelector("#living-art");
@@ -89,23 +88,17 @@ const topButtons = topPorts.map((point, index) =>
   boardButton(`Oberer Kreis ${index + 1}`, point, 48, 48, () => {
     selectedPort = selectedPort === index ? null : index;
     drawConnections();
-    wireMessage.textContent = selectedPort === null
-      ? "Wähle einen oberen und einen unteren Kreis."
-      : `Oberer Kreis ${index + 1} ausgewählt. Wähle einen unteren Kreis.`;
   }),
 );
 
 bottomPorts.forEach((point, index) => {
   boardButton(`Unterer Kreis ${index + 1}`, point, 48, 48, () => {
-    if (selectedPort === null) {
-      wireMessage.textContent = "Wähle zuerst einen oberen Kreis.";
-      return;
-    }
+    if (selectedPort === null) return;
     const previousPort = connections.indexOf(index);
     if (previousPort !== -1) connections[previousPort] = null;
     connections[selectedPort] = index;
     selectedPort = null;
-    updateConnections();
+    drawConnections();
   });
 });
 
@@ -114,7 +107,7 @@ const combinationButtons = combinations.map((combination, index) => {
   const button = boardButton(`Kombination ${index + 1}`, point, 108, 34, () => {
     connections = [...combination];
     selectedPort = null;
-    updateConnections();
+    drawConnections();
   });
   button.classList.add("wire-combination");
   return button;
@@ -152,19 +145,8 @@ function drawConnections() {
   });
 }
 
-function updateConnections() {
-  drawConnections();
-  const count = connections.filter((target) => target !== null).length;
-  wireMessage.textContent = count === 3
-    ? "Wähle eine Kombination oder bestätige."
-    : `${count} von 3 Kabeln verbunden.`;
-}
-
 wireConfirm.addEventListener("click", () => {
-  if (connections.includes(null)) {
-    wireMessage.textContent = "Verbinde zuerst alle drei Kabel.";
-    return;
-  }
+  if (connections.includes(null)) return;
   wiring.hidden = true;
   if (combinations[1].every((target, index) => target === connections[index])) {
     livingArt.hidden = false;
@@ -208,7 +190,6 @@ function openWiring() {
   play.hidden = true;
   wiring.hidden = false;
   drawConnections();
-  wireMessage.textContent = "Wähle einen oberen und einen unteren Kreis.";
   topButtons[0].focus();
 }
 
@@ -381,7 +362,7 @@ start.addEventListener("click", async () => {
   try {
     await scene.decode();
     animate(makeLayers());
-  } catch {
-    document.querySelector("#load-error").hidden = false;
+  } catch (error) {
+    console.error("Das Laborbild konnte nicht geladen werden.", error);
   }
 });
