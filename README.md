@@ -4,7 +4,7 @@ Die Key-Art-Sequenz für das Browserspiel Oops! Wrong Wire.
 
 ## Ansehen
 
-Öffne `index.html` im Browser. Die ersten drei Key Arts erscheinen je drei Sekunden, das vierte eine Sekunde. Danach erscheint der gezeichnete Startbildschirm. Klicke auf **Start** und bewege die Figur mit den Pfeiltasten. Am Kabelkasten ist Kombination 1 voreingestellt. Wähle einen oberen und einen unteren Kreis, um die Verbindung zu ändern. Mit **Bestätigen** kehrst du ins Labor zurück, sobald alle drei Kabel verbunden sind.
+Öffne `index.html` im Browser. Die ersten drei Key Arts erscheinen je zwei Sekunden, das vierte eine Sekunde. Danach erscheint der gezeichnete Startbildschirm. Klicke auf **Start** und bewege die Figur mit den Pfeiltasten. Am Kabelkasten ist Kombination 1 voreingestellt. Wähle einen oberen und einen unteren Kreis, um die Verbindung zu ändern. Mit **Bestätigen** kehrst du ins Labor zurück, sobald alle drei Kabel verbunden sind.
 
 ## Entwicklung
 

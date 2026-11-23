@@ -47,9 +47,9 @@ body {
   color: transparent;
   cursor: pointer;
 }
-#start:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; border-radius: 10px; }
-#room { display: block; width: 100%; height: auto; }
-#room:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
+#start:focus-visible { outline: 3px solid #6333ad; outline-offset: -4px; border-radius: 10px; }
+#room, #living-room { display: block; width: 100%; height: auto; }
+#room:focus-visible, #living-room:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
 .controls, #load-error { padding: 8px 16px; margin: 0; background: var(--paper); }
 #wire-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .wire-hit {
@@ -75,6 +75,7 @@ body {
 .wire-hit:hover { box-shadow: inset 0 0 0 2px #653e27; }
 .wire-hit:focus-visible, .wire-hit:not(.wire-combination)[aria-pressed="true"] { outline: 3px solid #6333ad; outline-offset: 2px; }
 #wire-confirm { --x: 67.1%; --y: 87%; --w: 14%; --h: 7%; }
+#wire-ok { --x: 94.25%; --y: 94.55%; --w: 7%; --h: 9%; }
 .wire-footer {
   padding: 8px 16px;
 }
