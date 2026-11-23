@@ -10,6 +10,8 @@ const view = room.getContext("2d");
 const wiring = document.querySelector("#wiring");
 const wireBoard = document.querySelector("#wire-board");
 const wireConfirm = document.querySelector("#wire-confirm");
+const shock = document.querySelector("#shock");
+const shockArt = document.querySelector("#shock-art");
 const wireResult = document.querySelector("#wire-result");
 const wireOk = document.querySelector("#wire-ok");
 const resultArt = {
@@ -80,6 +82,7 @@ const wireColors = ["#ad3439", "#265baa", "#21764f"];
 const combinations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 let connections = [...combinations[0]];
 let selectedPort = null;
+let manualWiring = false;
 
 function boardButton(label, [x, y], width, height, onClick) {
   const button = document.createElement("button");
@@ -95,27 +98,70 @@ function boardButton(label, [x, y], width, height, onClick) {
   return button;
 }
 
-const topButtons = topPorts.map((point, index) =>
-  boardButton(`Oberer Kreis ${index + 1}`, point, 48, 48, () => {
-    selectedPort = selectedPort === index ? null : index;
-    drawConnections();
-  }),
+const portButtons = [...topPorts, ...bottomPorts].map((point, index) =>
+  boardButton(
+    `${index < topPorts.length ? "Oberer" : "Unterer"} Kreis ${index % topPorts.length + 1}`,
+    point,
+    48,
+    48,
+    () => selectPort(index),
+  ),
 );
 
-bottomPorts.forEach((point, index) => {
-  boardButton(`Unterer Kreis ${index + 1}`, point, 48, 48, () => {
-    if (selectedPort === null) return;
-    const previousPort = connections.indexOf(index);
-    if (previousPort !== -1) connections[previousPort] = null;
-    connections[selectedPort] = index;
-    selectedPort = null;
+function selectPort(index) {
+  if (wireConfirm.disabled || wiring.hidden) return;
+  if (selectedPort === null || selectedPort === index) {
+    selectedPort = selectedPort === null ? index : null;
     drawConnections();
-  });
-});
+    return;
+  }
+  const first = selectedPort;
+  selectedPort = null;
+  if ((first < topPorts.length) === (index < topPorts.length)) {
+    showShock();
+    return;
+  }
+  const top = Math.min(first, index);
+  const bottom = Math.max(first, index) - topPorts.length;
+  if (!manualWiring) {
+    connections = topPorts.map(() => null);
+    manualWiring = true;
+  }
+  if (connections[top] === bottom) {
+    connections[top] = null;
+  } else if (connections[top] !== null || connections.includes(bottom)) {
+    showShock();
+    return;
+  } else {
+    connections[top] = bottom;
+  }
+  drawConnections();
+}
+
+async function showShock() {
+  wireConfirm.disabled = true;
+  drawConnections();
+  try {
+    await shockArt.decode();
+    wiring.hidden = true;
+    shock.hidden = false;
+    shock.focus();
+    setTimeout(() => {
+      shock.hidden = true;
+      openWiring();
+    }, 3_000);
+  } catch (error) {
+    console.error("Das Stromschlagbild konnte nicht geladen werden.", error);
+  } finally {
+    wireConfirm.disabled = false;
+  }
+}
 
 const combinationButtons = combinations.map((combination, index) => {
   const point = [[314, 330], [431, 329], [542, 329], [315, 387], [430, 387], [542, 386]][index];
   const button = boardButton(`Kombination ${index + 1}`, point, 108, 34, () => {
+    if (wireConfirm.disabled || wiring.hidden) return;
+    manualWiring = false;
     connections = [...combination];
     selectedPort = null;
     drawConnections();
@@ -133,7 +179,7 @@ function drawConnections() {
   });
   wireView.clearRect(0, 0, 800, 496);
   wireView.lineCap = "round";
-  topButtons.forEach((button, index) => {
+  portButtons.forEach((button, index) => {
     button.setAttribute("aria-pressed", String(index === selectedPort));
   });
   connections.forEach((target, index) => {
@@ -233,7 +279,7 @@ function openWiring() {
   play.hidden = true;
   wiring.hidden = false;
   drawConnections();
-  topButtons[0].focus();
+  portButtons[0].focus();
 }
 
 function makeLayers() {
@@ -535,6 +581,7 @@ async function showEnding() {
 replay.addEventListener("click", () => {
   ending.hidden = true;
   connections = [...combinations[0]];
+  manualWiring = false;
   selectedPort = null;
   Object.assign(position, origin);
   facing = 1;
