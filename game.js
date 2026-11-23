@@ -12,14 +12,16 @@ const wireBoard = document.querySelector("#wire-board");
 const wireConfirm = document.querySelector("#wire-confirm");
 const wireResult = document.querySelector("#wire-result");
 const wireOk = document.querySelector("#wire-ok");
-const livingArt = document.querySelector("#living-art");
+const resultArt = {
+  3: document.querySelector("#result-art-3"),
+  4: document.querySelector("#result-art-4"),
+};
 const livingRoom = document.querySelector("#living-room");
 const livingView = livingRoom.getContext("2d");
 const wireView = document.querySelector("#wire-lines").getContext("2d");
 const scene = new Image();
 scene.src = "assets/Asset_1_bewegen_rechts.png";
 const livingScene = new Image();
-livingScene.src = "assets/Asset_3_bewegen.png";
 let current = 0;
 
 function advanceIntro() {
@@ -58,9 +60,9 @@ const arrows = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 let facing = 1;
 let nearBox = false;
 let livingLayers;
-const livingOrigin = { x: 219, y: 480 };
-const livingSpriteBounds = { x: 141, y: 144, width: 174, height: 340 };
-const livingPosition = { ...livingOrigin };
+let resultAsset;
+const resultLayers = new Map();
+const livingPosition = { x: 0, y: 0 };
 let livingFacing = 1;
 
 const topPorts = [[306, 117], [410, 118], [518, 117]];
@@ -145,16 +147,34 @@ function drawConnections() {
   });
 }
 
-wireConfirm.addEventListener("click", () => {
-  if (connections.includes(null)) return;
-  wiring.hidden = true;
-  if (combinations[1].every((target, index) => target === connections[index])) {
-    livingArt.hidden = false;
-    wireOk.hidden = false;
+wireConfirm.addEventListener("click", async () => {
+  if (wireConfirm.disabled || connections.includes(null)) return;
+  const resultIndex = [1, 2].find((preset) =>
+    combinations[preset].every((target, index) => target === connections[index]),
+  );
+  if (resultIndex !== undefined) {
+    const nextAsset = resultIndex + 2;
+    wireConfirm.disabled = true;
+    try {
+      await resultArt[nextAsset].decode();
+    } catch (error) {
+      console.error("Das Ergebnisbild konnte nicht geladen werden.", error);
+      wireConfirm.focus();
+      return;
+    } finally {
+      wireConfirm.disabled = false;
+    }
+    resultAsset = nextAsset;
+    for (const [asset, image] of Object.entries(resultArt)) {
+      image.hidden = Number(asset) !== resultAsset;
+    }
+    wiring.hidden = true;
+    wireOk.hidden = resultAsset === 4;
     wireResult.hidden = false;
-    wireOk.focus();
+    (wireOk.hidden ? wireResult : wireOk).focus();
     return;
   }
+  wiring.hidden = true;
   resumeRoom();
 });
 
@@ -164,25 +184,35 @@ function resumeRoom() {
   room.focus();
 }
 
-wireOk.addEventListener("click", async () => {
+async function activateResultRoom() {
+  if (wireOk.disabled) return;
   wireOk.disabled = true;
   try {
-    if (!livingLayers) {
+    if (!resultLayers.has(resultAsset)) {
+      livingScene.src = `assets/Asset_${resultAsset}_bewegen.png`;
       await livingScene.decode();
-      livingLayers = makeLivingLayers();
+      resultLayers.set(resultAsset, makeLivingLayers(resultAsset === 4));
     }
-    Object.assign(livingPosition, livingOrigin);
+    livingLayers = resultLayers.get(resultAsset);
+    Object.assign(livingPosition, livingLayers.origin);
     livingFacing = 1;
-    keys.clear();
-    livingArt.hidden = true;
+    resultArt[resultAsset].hidden = true;
     wireOk.hidden = true;
     livingRoom.hidden = false;
     livingRoom.focus();
-  } catch {
-    livingArt.alt = "Das Wohnzimmerbild konnte nicht geladen werden.";
+  } catch (error) {
+    console.error("Das Bewegungsbild konnte nicht geladen werden.", error);
   } finally {
     wireOk.disabled = false;
   }
+}
+
+wireOk.addEventListener("click", activateResultRoom);
+wireResult.addEventListener("keydown", (event) => {
+  if (resultAsset !== 4 || !livingRoom.hidden || !arrows.includes(event.key)) return;
+  event.preventDefault();
+  keys.add(event.key);
+  activateResultRoom();
 });
 
 function openWiring() {
@@ -228,8 +258,24 @@ function makeLayers() {
   return { background, sprite };
 }
 
-function makeLivingLayers() {
-  const silhouette = new Path2D(
+function makeLivingLayers(kitchen) {
+  const origin = kitchen ? { x: 226, y: 496 } : { x: 219, y: 480 };
+  const bounds = kitchen
+    ? { x: 155, y: 208, width: 175, height: 288 }
+    : { x: 141, y: 144, width: 174, height: 340 };
+  const silhouette = new Path2D(kitchen
+    ? "M179 244 L195 234 L192 223 L199 219 L204 223 Q217 213 228 212 L224 218 " +
+      "L244 212 L242 221 Q256 222 262 233 L255 233 L263 245 L258 252 " +
+      "Q266 280 253 289 L243 295 L246 303 L256 314 L267 339 L278 344 " +
+      "L285 361 L306 373 L324 378 L328 385 L325 394 L315 395 L303 388 " +
+      "L275 379 L261 371 L258 391 L257 406 L252 421 L266 446 L273 469 " +
+      "L286 487 L285 496 L252 496 L239 481 L225 451 L217 467 L214 484 " +
+      "L205 496 L181 496 L186 483 L196 466 L201 449 L210 419 L213 406 " +
+      "L200 413 L184 404 L181 399 L179 413 L172 433 L167 434 L157 430 " +
+      "L158 421 L165 402 L174 382 L171 373 L176 352 L185 342 L185 327 " +
+      "L189 317 L185 309 L195 301 L221 297 L218 289 L205 290 L197 283 " +
+      "L195 271 L186 272 L183 263 L177 263 L182 252 L178 250 Z"
+    :
     "M164 179 L177 168 L183 154 L189 160 Q203 146 214 147 L209 154 " +
     "L230 147 L230 156 Q245 157 249 167 L242 169 L249 179 L245 190 " +
     "L244 183 Q251 215 240 223 L228 233 L238 239 L244 254 L249 272 " +
@@ -255,39 +301,60 @@ function makeLivingLayers() {
   // Restore the parts of the wall, couch and floor behind the original pose.
   paint.save();
   paint.clip(silhouette);
-  paint.fillStyle = "#d0c7c3";
-  paint.fillRect(141, 144, 174, 340);
-  paint.lineWidth = 2.3;
-  paint.strokeStyle = "#292421";
-  const couch = new Path2D("M133 256 L279 258 Q305 257 309 280 L311 305 L372 311 L374 419 L141 459 Z");
-  paint.fillStyle = "#afc6c6";
-  paint.fill(couch);
-  paint.stroke(couch);
-  const cushion = new Path2D("M270 285 Q309 296 351 284 L354 290 L338 328 L337 346 L250 342 L263 328 Z");
-  paint.fillStyle = "#a293ae";
-  paint.fill(cushion);
-  paint.stroke(cushion);
-  paint.fillStyle = "#d0d1cc";
-  paint.fill(new Path2D("M141 456 L277 431 L278 449 L151 468 L141 477 Z"));
-  paint.fillStyle = "#c4b6b1";
-  paint.fill(new Path2D("M145 474 L279 448 L279 496 L145 496 Z"));
-  paint.stroke(new Path2D("M144 350 Q205 345 251 345 Q280 344 313 358 M156 415 L258 402 L277 399 M151 468 L280 449"));
+  if (kitchen) {
+    paintKitchenBehindCharacter(paint);
+  } else {
+    paint.fillStyle = "#d0c7c3";
+    paint.fillRect(141, 144, 174, 340);
+    paint.lineWidth = 2.3;
+    paint.strokeStyle = "#292421";
+    const couch = new Path2D("M133 256 L279 258 Q305 257 309 280 L311 305 L372 311 L374 419 L141 459 Z");
+    paint.fillStyle = "#afc6c6";
+    paint.fill(couch);
+    paint.stroke(couch);
+    const cushion = new Path2D("M270 285 Q309 296 351 284 L354 290 L338 328 L337 346 L250 342 L263 328 Z");
+    paint.fillStyle = "#a293ae";
+    paint.fill(cushion);
+    paint.stroke(cushion);
+    paint.fillStyle = "#d0d1cc";
+    paint.fill(new Path2D("M141 456 L277 431 L278 449 L151 468 L141 477 Z"));
+    paint.fillStyle = "#c4b6b1";
+    paint.fill(new Path2D("M145 474 L279 448 L279 496 L145 496 Z"));
+    paint.stroke(new Path2D("M144 350 Q205 345 251 345 Q280 344 313 358 M156 415 L258 402 L277 399 M151 468 L280 449"));
+  }
   paint.restore();
 
   const sprite = document.createElement("canvas");
-  const { x, y, width, height } = livingSpriteBounds;
+  const { x, y, width, height } = bounds;
   sprite.width = width;
   sprite.height = height;
   const cutout = sprite.getContext("2d");
   cutout.translate(-x, -y);
   cutout.clip(silhouette);
   cutout.drawImage(livingScene, 0, 0, background.width, background.height);
-  return { background, sprite };
+  return { background, sprite, origin, bounds };
+}
+
+function paintKitchenBehindCharacter(paint) {
+  paint.fillStyle = "#f9f3e2";
+  paint.fillRect(150, 206, 186, 94);
+  paint.fillStyle = "#d8d5cd";
+  paint.fillRect(150, 300, 186, 27);
+  paint.fillStyle = "#b8ab9a";
+  paint.fillRect(150, 327, 186, 169);
+  paint.strokeStyle = "#28201c";
+  paint.lineWidth = 2.5;
+  paint.stroke(new Path2D(
+    "M149 299 L337 302 M151 325 L337 328 M150 343 L337 348 " +
+    "M172 327 L172 496 M295 327 L295 478 M316 347 L316 477 M316 395 L336 396",
+  ));
 }
 
 function drawLivingRoom(dx, dy, speed) {
+  const minY = livingLayers.origin.y - (resultAsset === 4 ? 0 : 19);
+  const maxY = resultAsset === 4 ? 510 : 490;
   livingPosition.x = Math.max(178, Math.min(378, livingPosition.x + dx * speed));
-  livingPosition.y = Math.max(461, Math.min(490, livingPosition.y + dy * speed));
+  livingPosition.y = Math.max(minY, Math.min(maxY, livingPosition.y + dy * speed));
   if (dx) livingFacing = dx;
 
   if (livingPosition.x === 178) {
@@ -306,8 +373,8 @@ function drawLivingRoom(dx, dy, speed) {
   livingView.scale(livingFacing, 1);
   livingView.drawImage(
     livingLayers.sprite,
-    livingSpriteBounds.x - livingOrigin.x,
-    livingSpriteBounds.y - livingOrigin.y,
+    livingLayers.bounds.x - livingLayers.origin.x,
+    livingLayers.bounds.y - livingLayers.origin.y,
   );
   livingView.restore();
 }
