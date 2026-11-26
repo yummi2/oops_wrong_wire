@@ -36,24 +36,28 @@ const livingCharacter = document.querySelector("#living-character");
 const layeredRooms = {
   3: {
     name: "Wohnzimmer",
+    preview: "assets/Wohnzimmer/Wohnzimmer_ohne_infos.png",
     background: "assets/Wohnzimmer/Wohnzimmer_ohne_figur.png",
     resting: "assets/Wohnzimmer/Wohnzimmer_mit_figure.png",
     origin: { x: 219, y: 480 },
   },
   4: {
     name: "Küche",
+    preview: "assets/Küche/Küche_1.png",
     background: "assets/Küche/küche_ohne_figur.png",
     resting: "assets/Küche/Küche_mit_figur.png",
     origin: { x: 226, y: 496 },
   },
   5: {
     name: "Badezimmer",
+    preview: "assets/Badezimmer/Badezimmer1.png",
     background: "assets/Badezimmer/Badezimmer_ohne_figur.png",
     resting: "assets/Badezimmer/Badezimmer_mit_figur.png",
     origin: { x: 211, y: 490 },
   },
   6: {
     name: "Wohnzimmer",
+    preview: "assets/Wohnzimmer/tv_on_1.png",
     background: "assets/Wohnzimmer/tv_on_ohne_figur.png",
     resting: "assets/Wohnzimmer/tv_on_mit_figur.png",
     origin: { x: 221, y: 490 },
@@ -65,6 +69,7 @@ const layeredRooms = {
     origin: { x: 132, y: 492 },
   },
 };
+let firstChoice = true;
 const wireView = document.querySelector("#wire-lines").getContext("2d");
 let current = 0;
 
@@ -228,9 +233,16 @@ wireConfirm.addEventListener("click", async () => {
   );
   const nextAsset = resultAssets[resultIndex];
   if (nextAsset !== undefined) {
+    const nextImage = resultArt[nextAsset];
+    const layered = layeredRooms[nextAsset];
+    const showInfo = Boolean(layered.preview && firstChoice);
     wireConfirm.disabled = true;
     try {
-      await resultArt[nextAsset].decode();
+      if (layered.preview && !showInfo) {
+        nextImage.src = layered.preview;
+        nextImage.alt = `${layered.name}. Bewege die Figur mit den Pfeiltasten. Die Tür ist links.`;
+      }
+      await nextImage.decode();
     } catch (error) {
       console.error("Das Ergebnisbild konnte nicht geladen werden.", error);
       wireConfirm.focus();
@@ -238,6 +250,7 @@ wireConfirm.addEventListener("click", async () => {
     } finally {
       wireConfirm.disabled = false;
     }
+    firstChoice = false;
     resultAsset = nextAsset;
     lightSwitchReached = false;
     lightOnArt.hidden = true;
@@ -245,11 +258,12 @@ wireConfirm.addEventListener("click", async () => {
       image.hidden = Number(asset) !== resultAsset;
     }
     wiring.hidden = true;
-    wireOk.hidden = resultAsset !== 3;
+    wireOk.hidden = !showInfo;
     wireResult.hidden = false;
     (wireOk.hidden ? wireResult : wireOk).focus();
     return;
   }
+  firstChoice = false;
   wiring.hidden = true;
   resumeRoom();
 });
