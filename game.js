@@ -13,6 +13,9 @@ const cellarSprite = document.querySelector("#cellar-sprite");
 const wiring = document.querySelector("#wiring");
 const wireBoard = document.querySelector("#wire-board");
 const wireConfirm = document.querySelector("#wire-confirm");
+const startingCombination = document.querySelector("#starting-combination");
+const startingArt = document.querySelector("#starting-art");
+const startingOk = document.querySelector("#starting-ok");
 const shock = document.querySelector("#shock");
 const shockArt = document.querySelector("#shock-art");
 const wireResult = document.querySelector("#wire-result");
@@ -192,8 +195,13 @@ async function showShock() {
 
 const combinationButtons = combinations.map((combination, index) => {
   const point = [[314, 330], [431, 329], [542, 329], [315, 387], [430, 387], [542, 386]][index];
-  const button = boardButton(`Kombination ${index + 1}`, point, 108, 34, () => {
+  const label = index === 0 ? "1, Ausgangslage" : `Kombination ${index + 1}`;
+  const button = boardButton(label, point, 108, 34, () => {
     if (wireConfirm.disabled || wiring.hidden) return;
+    if (index === 0) {
+      showStartingCombination();
+      return;
+    }
     manualWiring = false;
     connections = [...combination];
     selectedPort = null;
@@ -203,12 +211,33 @@ const combinationButtons = combinations.map((combination, index) => {
   return button;
 });
 
+async function showStartingCombination() {
+  wireConfirm.disabled = true;
+  try {
+    await startingArt.decode();
+    wiring.hidden = true;
+    startingCombination.hidden = false;
+    startingOk.focus();
+  } catch (error) {
+    wireConfirm.disabled = false;
+    combinationButtons[0].focus();
+    console.error("Das Bild zur Startkombination konnte nicht geladen werden.", error);
+  }
+}
+
+startingOk.addEventListener("click", () => {
+  startingCombination.hidden = true;
+  wireConfirm.disabled = false;
+  wiring.hidden = false;
+  combinationButtons[0].focus();
+});
+
 function drawConnections() {
   const activeCombination = combinations.findIndex((combination) =>
     combination.every((target, index) => target === connections[index]),
   );
   combinationButtons.forEach((button, index) => {
-    button.setAttribute("aria-pressed", String(index === activeCombination));
+    if (index !== 0) button.setAttribute("aria-pressed", String(index === activeCombination));
   });
   wireView.clearRect(0, 0, 800, 496);
   wireView.lineCap = "round";
@@ -241,18 +270,11 @@ wireConfirm.addEventListener("click", async () => {
     combination.every((target, index) => target === connections[index]),
   );
   if (resultIndex === -1) return;
-  let nextAsset = resultAssets.get(resultIndex);
-  if (nextAsset === undefined) {
-    nextAsset = null;
-    if (resultAssets.size === combinations.length - 1) nextAsset = 7;
-    else if (resultIndex !== 0) nextAsset = remainingRooms.at(-1) ?? null;
-  }
-  if (nextAsset === null) {
-    resultAssets.set(resultIndex, null);
-    wiring.hidden = true;
-    returnToCellar();
+  if (resultIndex === 0) {
+    showStartingCombination();
     return;
   }
+  const nextAsset = resultAssets.get(resultIndex) ?? (remainingRooms.at(-1) ?? 7);
   const nextImage = resultArt[nextAsset];
   const layered = layeredRooms[nextAsset];
   const showInfo = Boolean(layered.preview && firstChoice);

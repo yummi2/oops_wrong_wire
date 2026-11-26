@@ -106,9 +106,10 @@ body {
   width: calc(var(--w) - 1.5%);
   height: calc(var(--h) - 1.2%);
 }
-.wire-hit:not(#wire-ok):hover { box-shadow: inset 0 0 0 2px #653e27; }
+.wire-hit:not(#wire-ok, #starting-ok):hover { box-shadow: inset 0 0 0 2px #653e27; }
 .wire-hit:focus-visible, .wire-hit:not(.wire-combination)[aria-pressed="true"] { outline: 3px solid #6333ad; outline-offset: 2px; }
 #wire-confirm { --x: 67.1%; --y: 87%; --w: 14%; --h: 7%; }
+#starting-ok { --x: 52.45%; --y: 50%; --w: 7.5%; --h: 8%; }
 #wire-ok { --x: 94.25%; --y: 94.55%; --w: 7%; --h: 9%; }
 #replay { --x: 64.2%; --y: 73%; --w: 22.25%; --h: 7%; border-radius: 8px; }
 @media (max-width: 540px) {
