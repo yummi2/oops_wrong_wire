@@ -64,7 +64,8 @@ body {
   width: 24.5%;
   --anchor-y: 84.5%;
 }
-#living-stage[data-room="5"] #living-character {
+#living-stage[data-room="5"] #living-character,
+#living-stage[data-room="6"] #living-character {
   width: 27.5%;
   height: 80%;
 }
