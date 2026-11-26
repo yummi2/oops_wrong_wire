@@ -13,10 +13,11 @@ const roomSounds = {
   5: document.querySelector("#washing-machine-sound"),
 };
 const lightSwitchSound = document.querySelector("#light-switch-sound");
+const screamSound = document.querySelector("#scream-sound");
 const endingSound = document.querySelector("#ending-sound");
 const soundEffects = [
   buttonSound, cableSound, footstepSound, doorOpenSound, doorCloseSound,
-  lightSwitchSound, endingSound, ...Object.values(roomSounds),
+  lightSwitchSound, screamSound, endingSound, ...Object.values(roomSounds),
 ];
 const normalMusicVolume = 0.35;
 const roomMusicVolume = 0.14;
@@ -100,8 +101,12 @@ let musicActive = true;
 let footstepsActive = false;
 let activeRoomSound;
 
+function canPlayBackgroundMusic() {
+  return musicActive && shock.hidden && activeRoomSound !== roomSounds[3] && !backgroundMusic.muted;
+}
+
 function playBackgroundMusic() {
-  if (musicActive && activeRoomSound !== roomSounds[3] && !backgroundMusic.muted && backgroundMusic.paused) {
+  if (canPlayBackgroundMusic() && backgroundMusic.paused) {
     backgroundMusic.play().catch(() => {
       // A browser may require a click or key press before allowing audio.
     });
@@ -160,7 +165,7 @@ function playDoorTransition() {
 
 doorOpenSound.addEventListener("ended", () => playEffect(doorCloseSound));
 soundToggle.addEventListener("click", () => {
-  if (musicActive && activeRoomSound !== roomSounds[3] && backgroundMusic.paused && !backgroundMusic.muted) {
+  if (canPlayBackgroundMusic() && backgroundMusic.paused) {
     playBackgroundMusic();
     return;
   }
@@ -279,10 +284,16 @@ async function showShock() {
     await shockArt.decode();
     wiring.hidden = true;
     shock.hidden = false;
+    backgroundMusic.pause();
     shock.focus();
+    playEffect(screamSound);
+    playEffect(cableSound);
     setTimeout(() => {
       shock.hidden = true;
+      screamSound.pause();
+      cableSound.pause();
       openWiring();
+      playBackgroundMusic();
     }, 3_000);
   } catch (error) {
     console.error("Das Stromschlagbild konnte nicht geladen werden.", error);
@@ -472,6 +483,7 @@ async function showLightOn() {
     lightOnArt.hidden = false;
     musicActive = false;
     backgroundMusic.pause();
+    if (lightSwitchSound.paused || lightSwitchSound.ended) playEffect(endingSound);
     wireResult.focus();
     setTimeout(showEnding, 3_000);
   } catch (error) {
@@ -479,13 +491,16 @@ async function showLightOn() {
   }
 }
 
+lightSwitchSound.addEventListener("ended", () => {
+  if (!lightOnArt.hidden) playEffect(endingSound);
+});
+
 async function showEnding() {
   try {
     await endArt.decode();
     wireResult.hidden = true;
     lightOnArt.hidden = true;
     ending.hidden = false;
-    playEffect(endingSound);
     replay.focus();
   } catch (error) {
     console.error("Das Endbild konnte nicht geladen werden.", error);
@@ -513,7 +528,7 @@ function drawLivingRoom(dx, dy, speed) {
   const minY = layered.origin.y - (resultAsset === 4 ? 0 : 19);
   const maxY = resultAsset === 4 ? 510 : switchRoom ? 492 : 490;
   const minX = switchRoom ? 88 : resultAsset === 5 ? 164 : 178;
-  const maxX = switchRoom ? 418 : 378;
+  const maxX = switchRoom ? 418 : 700;
   const previousX = livingPosition.x;
   livingPosition.x = Math.max(minX, Math.min(maxX, livingPosition.x + dx * speed));
   livingPosition.y = Math.max(minY, Math.min(maxY, livingPosition.y + dy * speed));
@@ -561,13 +576,13 @@ function animate() {
     }
     if (dx) facing = dx;
     const previousX = position.x;
-    position.x = Math.max(166, Math.min(385, position.x + dx * speed));
+    position.x = Math.max(166, Math.min(570, position.x + dx * speed));
     position.y = Math.max(347, Math.min(393, position.y + dy * speed));
     updateFootsteps(position.x !== previousX);
 
     drawRoomCharacter(cellarResting, cellarCharacter, position, origin, facing, 640, 397);
 
-    const atBox = position.x >= 255 && position.x <= 306;
+    const atBox = position.x >= 255 && position.x <= 306 && position.y <= origin.y;
     if (atBox && !nearBox) openWiring();
     nearBox = atBox;
   }
