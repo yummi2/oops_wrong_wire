@@ -7,11 +7,20 @@ const cableSound = document.querySelector("#cable-sound");
 const footstepSound = document.querySelector("#footstep-sound");
 const doorOpenSound = document.querySelector("#door-open-sound");
 const doorCloseSound = document.querySelector("#door-close-sound");
-const washingMachineSound = document.querySelector("#washing-machine-sound");
-const soundEffects = [buttonSound, cableSound, footstepSound, doorOpenSound, doorCloseSound, washingMachineSound];
+const roomSounds = {
+  3: document.querySelector("#living-music-sound"),
+  4: document.querySelector("#coffee-machine-sound"),
+  5: document.querySelector("#washing-machine-sound"),
+};
+const lightSwitchSound = document.querySelector("#light-switch-sound");
+const soundEffects = [
+  buttonSound, cableSound, footstepSound, doorOpenSound, doorCloseSound,
+  lightSwitchSound, ...Object.values(roomSounds),
+];
 const normalMusicVolume = 0.35;
-const bathroomMusicVolume = 0.14;
+const roomMusicVolume = 0.14;
 backgroundMusic.volume = normalMusicVolume;
+buttonSound.volume = 0.5;
 const soundToggle = document.querySelector("#sound-toggle");
 const intro = document.querySelector("#intro");
 const menu = document.querySelector("#menu");
@@ -88,10 +97,10 @@ const wireView = document.querySelector("#wire-lines").getContext("2d");
 let current = 0;
 let musicActive = true;
 let footstepsActive = false;
-let bathroomAudioActive = false;
+let activeRoomSound;
 
 function playBackgroundMusic() {
-  if (musicActive && !backgroundMusic.muted && backgroundMusic.paused) {
+  if (musicActive && activeRoomSound !== roomSounds[3] && !backgroundMusic.muted && backgroundMusic.paused) {
     backgroundMusic.play().catch(() => {
       // A browser may require a click or key press before allowing audio.
     });
@@ -101,7 +110,7 @@ function playBackgroundMusic() {
 function startMusicOnInteraction(event) {
   if (!soundToggle.contains(event.target)) {
     playBackgroundMusic();
-    playWashingMachine();
+    playRoomSound();
   }
 }
 
@@ -121,15 +130,17 @@ function playEffect(sound) {
   });
 }
 
-function playWashingMachine() {
-  if (bathroomAudioActive && washingMachineSound.paused) playEffect(washingMachineSound);
+function playRoomSound() {
+  if (activeRoomSound?.paused) playEffect(activeRoomSound);
 }
 
-function setBathroomAudio(active) {
-  bathroomAudioActive = active;
-  backgroundMusic.volume = active ? bathroomMusicVolume : normalMusicVolume;
-  if (active) playWashingMachine();
-  else washingMachineSound.pause();
+function setRoomAudio(asset) {
+  activeRoomSound?.pause();
+  activeRoomSound = roomSounds[asset];
+  backgroundMusic.volume = activeRoomSound ? roomMusicVolume : normalMusicVolume;
+  if (asset === 3) backgroundMusic.pause();
+  else playBackgroundMusic();
+  playRoomSound();
 }
 
 function updateFootsteps(moving) {
@@ -148,7 +159,7 @@ function playDoorTransition() {
 
 doorOpenSound.addEventListener("ended", () => playEffect(doorCloseSound));
 soundToggle.addEventListener("click", () => {
-  if (musicActive && backgroundMusic.paused && !backgroundMusic.muted) {
+  if (musicActive && activeRoomSound !== roomSounds[3] && backgroundMusic.paused && !backgroundMusic.muted) {
     playBackgroundMusic();
     return;
   }
@@ -157,7 +168,7 @@ soundToggle.addEventListener("click", () => {
   soundToggle.setAttribute("aria-pressed", String(backgroundMusic.muted));
   soundToggle.firstElementChild.textContent = backgroundMusic.muted ? "🔇" : "🔊";
   playBackgroundMusic();
-  playWashingMachine();
+  playRoomSound();
 });
 playBackgroundMusic();
 
@@ -390,12 +401,12 @@ wireConfirm.addEventListener("click", async () => {
   wiring.hidden = true;
   wireOk.hidden = !showInfo;
   wireResult.hidden = false;
-  setBathroomAudio(resultAsset === 5);
+  setRoomAudio(resultAsset);
   wireResult.focus();
 });
 
 function resumeRoom() {
-  setBathroomAudio(false);
+  setRoomAudio();
   play.hidden = false;
   keys.clear();
   room.focus();
@@ -453,6 +464,7 @@ function openWiring() {
 async function showLightOn() {
   lightSwitchReached = true;
   keys.clear();
+  playEffect(lightSwitchSound);
   try {
     await lightOnArt.decode();
     livingStage.hidden = true;
