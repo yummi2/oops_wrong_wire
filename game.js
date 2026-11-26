@@ -4,6 +4,14 @@ const frames = [...document.querySelectorAll("#intro .cover img")];
 const backgroundMusic = document.querySelector("#background-music");
 const buttonSound = document.querySelector("#button-sound");
 const cableSound = document.querySelector("#cable-sound");
+const footstepSound = document.querySelector("#footstep-sound");
+const doorOpenSound = document.querySelector("#door-open-sound");
+const doorCloseSound = document.querySelector("#door-close-sound");
+const washingMachineSound = document.querySelector("#washing-machine-sound");
+const soundEffects = [buttonSound, cableSound, footstepSound, doorOpenSound, doorCloseSound, washingMachineSound];
+const normalMusicVolume = 0.35;
+const bathroomMusicVolume = 0.14;
+backgroundMusic.volume = normalMusicVolume;
 const soundToggle = document.querySelector("#sound-toggle");
 const intro = document.querySelector("#intro");
 const menu = document.querySelector("#menu");
@@ -79,6 +87,8 @@ let firstChoice = true;
 const wireView = document.querySelector("#wire-lines").getContext("2d");
 let current = 0;
 let musicActive = true;
+let footstepsActive = false;
+let bathroomAudioActive = false;
 
 function playBackgroundMusic() {
   if (musicActive && !backgroundMusic.muted && backgroundMusic.paused) {
@@ -89,31 +99,65 @@ function playBackgroundMusic() {
 }
 
 function startMusicOnInteraction(event) {
-  if (!soundToggle.contains(event.target)) playBackgroundMusic();
+  if (!soundToggle.contains(event.target)) {
+    playBackgroundMusic();
+    playWashingMachine();
+  }
 }
 
 document.addEventListener("click", startMusicOnInteraction);
 document.addEventListener("keydown", startMusicOnInteraction);
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
-  if (!button || backgroundMusic.muted) return;
-  const sound = button.classList.contains("wire-combination") ? cableSound : buttonSound;
+  if (!button) return;
+  playEffect(button.classList.contains("wire-combination") ? cableSound : buttonSound);
+});
+
+function playEffect(sound) {
+  if (sound.muted) return;
   sound.currentTime = 0;
   sound.play().catch(() => {
-    // Keep button actions available if playback fails.
+    // Keep the game available if playback fails.
   });
-});
+}
+
+function playWashingMachine() {
+  if (bathroomAudioActive && washingMachineSound.paused) playEffect(washingMachineSound);
+}
+
+function setBathroomAudio(active) {
+  bathroomAudioActive = active;
+  backgroundMusic.volume = active ? bathroomMusicVolume : normalMusicVolume;
+  if (active) playWashingMachine();
+  else washingMachineSound.pause();
+}
+
+function updateFootsteps(moving) {
+  const audible = moving && !footstepSound.muted;
+  if (audible === footstepsActive) return;
+  footstepsActive = audible;
+  if (audible) playEffect(footstepSound);
+  else footstepSound.pause();
+}
+
+function playDoorTransition() {
+  updateFootsteps(false);
+  doorCloseSound.pause();
+  playEffect(doorOpenSound);
+}
+
+doorOpenSound.addEventListener("ended", () => playEffect(doorCloseSound));
 soundToggle.addEventListener("click", () => {
   if (musicActive && backgroundMusic.paused && !backgroundMusic.muted) {
     playBackgroundMusic();
     return;
   }
   backgroundMusic.muted = !backgroundMusic.muted;
-  buttonSound.muted = backgroundMusic.muted;
-  cableSound.muted = backgroundMusic.muted;
+  for (const sound of soundEffects) sound.muted = backgroundMusic.muted;
   soundToggle.setAttribute("aria-pressed", String(backgroundMusic.muted));
   soundToggle.firstElementChild.textContent = backgroundMusic.muted ? "🔇" : "🔊";
   playBackgroundMusic();
+  playWashingMachine();
 });
 playBackgroundMusic();
 
@@ -346,10 +390,12 @@ wireConfirm.addEventListener("click", async () => {
   wiring.hidden = true;
   wireOk.hidden = !showInfo;
   wireResult.hidden = false;
+  setBathroomAudio(resultAsset === 5);
   wireResult.focus();
 });
 
 function resumeRoom() {
+  setBathroomAudio(false);
   play.hidden = false;
   keys.clear();
   room.focus();
@@ -380,6 +426,7 @@ async function activateResultRoom() {
     wireOk.hidden = true;
     livingStage.hidden = false;
     livingStage.focus();
+    playDoorTransition();
   } catch (error) {
     console.error("Das Bewegungsbild konnte nicht geladen werden.", error);
   } finally {
@@ -451,6 +498,7 @@ function drawLivingRoom(dx, dy, speed) {
   const maxY = resultAsset === 4 ? 510 : switchRoom ? 492 : 490;
   const minX = switchRoom ? 88 : resultAsset === 5 ? 164 : 178;
   const maxX = switchRoom ? 418 : 378;
+  const previousX = livingPosition.x;
   livingPosition.x = Math.max(minX, Math.min(maxX, livingPosition.x + dx * speed));
   livingPosition.y = Math.max(minY, Math.min(maxY, livingPosition.y + dy * speed));
   if (dx) livingFacing = dx;
@@ -459,9 +507,11 @@ function drawLivingRoom(dx, dy, speed) {
     livingStage.hidden = true;
     wireResult.hidden = true;
     returnToCellar();
+    playDoorTransition();
     return;
   }
 
+  updateFootsteps(livingPosition.x !== previousX);
   drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496);
   if (switchRoom && livingPosition.x === maxX && !lightSwitchReached) showLightOn();
 }
@@ -489,10 +539,15 @@ function animate() {
       drawLivingRoom(dx, dy, speed);
       return;
     }
-    if (play.hidden) return;
+    if (play.hidden) {
+      updateFootsteps(false);
+      return;
+    }
     if (dx) facing = dx;
+    const previousX = position.x;
     position.x = Math.max(166, Math.min(385, position.x + dx * speed));
     position.y = Math.max(347, Math.min(393, position.y + dy * speed));
+    updateFootsteps(position.x !== previousX);
 
     drawRoomCharacter(cellarResting, cellarCharacter, position, origin, facing, 640, 397);
 
