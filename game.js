@@ -260,7 +260,7 @@ wireConfirm.addEventListener("click", async () => {
     wiring.hidden = true;
     wireOk.hidden = !showInfo;
     wireResult.hidden = false;
-    (wireOk.hidden ? wireResult : wireOk).focus();
+    wireResult.focus();
     return;
   }
   firstChoice = false;
