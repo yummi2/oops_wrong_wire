@@ -31,6 +31,11 @@ const replay = document.querySelector("#replay");
 const resultAssets = { 1: 3, 2: 4, 3: 6, 4: 5, 5: 7 };
 const livingRoom = document.querySelector("#living-room");
 const livingView = livingRoom.getContext("2d");
+const livingStage = document.querySelector("#living-stage");
+const livingBackground = document.querySelector("#living-background");
+const livingResting = document.querySelector("#living-resting");
+const livingCharacter = document.querySelector("#living-character");
+const livingOrigin = { x: 219, y: 480 };
 const wireView = document.querySelector("#wire-lines").getContext("2d");
 const livingScene = new Image();
 let current = 0;
@@ -233,20 +238,24 @@ async function activateResultRoom() {
   if (wireOk.disabled) return;
   wireOk.disabled = true;
   try {
-    if (!resultLayers.has(resultAsset)) {
+    if (resultAsset === 3) {
+      await Promise.all([livingBackground.decode(), livingResting.decode()]);
+    } else if (!resultLayers.has(resultAsset)) {
       const movementArt = resultAsset === 7 ? resultArt[7] : livingScene;
       if (resultAsset !== 7) livingScene.src = `assets/Asset_${resultAsset}_bewegen.png`;
       await movementArt.decode();
       const layers = resultAsset === 7 ? makeSwitchRoomLayers(movementArt) : makeLivingLayers(resultAsset);
       resultLayers.set(resultAsset, layers);
     }
+    const layered = resultAsset === 3;
     livingLayers = resultLayers.get(resultAsset);
-    Object.assign(livingPosition, livingLayers.origin);
+    Object.assign(livingPosition, layered ? livingOrigin : livingLayers.origin);
     livingFacing = 1;
     resultArt[resultAsset].hidden = true;
     wireOk.hidden = true;
-    livingRoom.hidden = false;
-    livingRoom.focus();
+    const activeRoom = layered ? livingStage : livingRoom;
+    activeRoom.hidden = false;
+    activeRoom.focus();
   } catch (error) {
     console.error("Das Bewegungsbild konnte nicht geladen werden.", error);
   } finally {
@@ -256,7 +265,7 @@ async function activateResultRoom() {
 
 wireOk.addEventListener("click", activateResultRoom);
 wireResult.addEventListener("keydown", (event) => {
-  if (!wireOk.hidden || !livingRoom.hidden || !lightOnArt.hidden || !arrows.includes(event.key)) return;
+  if (!wireOk.hidden || !livingRoom.hidden || !livingStage.hidden || !lightOnArt.hidden || !arrows.includes(event.key)) return;
   event.preventDefault();
   keys.add(event.key);
   activateResultRoom();
@@ -273,10 +282,8 @@ function openWiring() {
 function makeLivingLayers(asset) {
   if (asset === 5) return makeLaundryLayers();
   const kitchen = asset === 4;
-  const television = asset === 6;
-  const origins = { 3: { x: 219, y: 480 }, 4: { x: 226, y: 496 }, 6: { x: 221, y: 490 } };
+  const origins = { 4: { x: 226, y: 496 }, 6: { x: 221, y: 490 } };
   const spriteBounds = {
-    3: { x: 141, y: 144, width: 174, height: 340 },
     4: { x: 155, y: 208, width: 175, height: 288 },
     6: { x: 132, y: 113, width: 196, height: 383 },
   };
@@ -299,7 +306,7 @@ function makeLivingLayers(asset) {
     "L149 297 L154 277 L164 265 L172 248 L166 242 L168 232 L175 224 " +
     "L175 218 L188 212 L207 211 L207 200 L194 205 L181 204 L176 196 " +
     "L173 184 L167 188 L160 182 L161 170 L156 173 L158 160 L164 153 Z";
-  const silhouette = new Path2D(television ? televisionOutline : kitchen
+  const silhouette = new Path2D(kitchen
     ? "M179 244 L195 234 L192 223 L199 219 L204 223 Q217 213 228 212 L224 218 " +
       "L244 212 L242 221 Q256 222 262 233 L255 233 L263 245 L258 252 " +
       "Q266 280 253 289 L243 295 L246 303 L256 314 L267 339 L278 344 " +
@@ -311,22 +318,7 @@ function makeLivingLayers(asset) {
       "L158 421 L165 402 L174 382 L171 373 L176 352 L185 342 L185 327 " +
       "L189 317 L185 309 L195 301 L221 297 L218 289 L205 290 L197 283 " +
       "L195 271 L186 272 L183 263 L177 263 L182 252 L178 250 Z"
-    :
-    "M164 179 L177 168 L183 154 L189 160 Q203 146 214 147 L209 154 " +
-    "L230 147 L230 156 Q245 157 249 167 L242 169 L249 179 L245 190 " +
-    "L244 183 Q251 215 240 223 L228 233 L238 239 L244 254 L249 272 " +
-    "L261 276 L266 286 L269 295 L286 307 L306 311 L313 316 L312 325 " +
-    "L305 332 L294 329 L272 319 L255 306 L246 310 L243 339 L251 360 " +
-    "L261 390 L279 421 L273 437 L280 438 L289 436 L300 441 L296 453 " +
-    "L280 472 L270 479 L263 476 L253 452 L244 449 L239 433 L229 426 " +
-    "L216 393 L205 414 L193 426 L195 442 L188 450 L185 457 L195 463 " +
-    "L200 471 L199 479 L184 482 L166 476 L152 466 L150 460 L162 451 " +
-    "L164 437 L169 425 L174 407 L188 389 L200 356 L199 347 L181 349 " +
-    "L184 331 L178 328 L172 343 L168 359 L159 370 L150 367 L142 359 " +
-    "L146 344 L158 324 L156 309 L162 299 L160 287 L173 271 L178 266 " +
-    "L172 260 L174 249 L180 244 L178 236 L189 230 L207 229 L203 222 " +
-    "L186 225 L179 220 L178 210 L172 212 L165 204 L169 192 L164 198 " +
-    "L165 189 L172 180 Z",
+    : televisionOutline,
   );
   const background = document.createElement("canvas");
   background.width = livingRoom.width;
@@ -340,12 +332,10 @@ function makeLivingLayers(asset) {
   if (kitchen) {
     paintKitchenBehindCharacter(paint);
   } else {
-    paint.fillStyle = television ? "#cec6c5" : "#d0c7c3";
+    paint.fillStyle = "#cec6c5";
     paint.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-    if (television) {
-      paint.translate(16, -9);
-      paint.scale(0.93, 1);
-    }
+    paint.translate(16, -9);
+    paint.scale(0.93, 1);
     paint.lineWidth = 2.3;
     paint.strokeStyle = "#292421";
     const couch = new Path2D("M133 256 L279 258 Q305 257 309 280 L311 305 L372 311 L374 419 L141 459 Z");
@@ -543,8 +533,9 @@ replay.addEventListener("click", () => {
 });
 
 function drawLivingRoom(dx, dy, speed) {
+  const layered = resultAsset === 3;
   const switchRoom = resultAsset === 7;
-  const minY = livingLayers.origin.y - (resultAsset === 4 ? 0 : 19);
+  const minY = (layered ? livingOrigin : livingLayers.origin).y - (resultAsset === 4 ? 0 : 19);
   const maxY = resultAsset === 4 ? 510 : switchRoom ? 492 : 490;
   const minX = switchRoom ? 88 : resultAsset === 5 ? 164 : 178;
   const maxX = switchRoom ? 418 : 378;
@@ -554,6 +545,7 @@ function drawLivingRoom(dx, dy, speed) {
 
   if (!switchRoom && livingPosition.x === minX) {
     livingRoom.hidden = true;
+    livingStage.hidden = true;
     wireResult.hidden = true;
     Object.assign(position, origin);
     facing = 1;
@@ -562,6 +554,10 @@ function drawLivingRoom(dx, dy, speed) {
     return;
   }
 
+  if (layered) {
+    drawRoomCharacter(livingResting, livingCharacter, livingPosition, livingOrigin, livingFacing, 800, 496);
+    return;
+  }
   livingView.drawImage(livingLayers.background, 0, 0);
   livingView.save();
   livingView.translate(livingPosition.x, livingPosition.y);
@@ -575,6 +571,16 @@ function drawLivingRoom(dx, dy, speed) {
   if (switchRoom && livingPosition.x === maxX && !lightSwitchReached) showLightOn();
 }
 
+function drawRoomCharacter(resting, character, position, origin, facing, width, height) {
+  const atStart = position.x === origin.x && position.y === origin.y && facing === 1;
+  resting.hidden = !atStart;
+  character.hidden = atStart;
+  if (atStart) return;
+  character.style.left = `${position.x / width * 100}%`;
+  character.style.top = `${position.y / height * 100}%`;
+  character.style.setProperty("--facing", facing);
+}
+
 function animate() {
   let previous;
   function frame(time) {
@@ -584,7 +590,7 @@ function animate() {
     const dx = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
     const dy = Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"));
     const speed = step / (Math.hypot(dx, dy) || 1);
-    if (!livingRoom.hidden) {
+    if (!livingRoom.hidden || !livingStage.hidden) {
       drawLivingRoom(dx, dy, speed);
       return;
     }
@@ -593,14 +599,7 @@ function animate() {
     position.x = Math.max(166, Math.min(385, position.x + dx * speed));
     position.y = Math.max(347, Math.min(393, position.y + dy * speed));
 
-    const atStart = position.x === origin.x && position.y === origin.y && facing === 1;
-    cellarResting.hidden = !atStart;
-    cellarCharacter.hidden = atStart;
-    if (!atStart) {
-      cellarCharacter.style.left = `${position.x / 640 * 100}%`;
-      cellarCharacter.style.top = `${position.y / 397 * 100}%`;
-      cellarCharacter.style.setProperty("--facing", facing);
-    }
+    drawRoomCharacter(cellarResting, cellarCharacter, position, origin, facing, 640, 397);
 
     const atBox = position.x >= 255 && position.x <= 306;
     if (atBox && !nearBox) openWiring();
@@ -609,7 +608,7 @@ function animate() {
   requestAnimationFrame(frame);
 }
 
-for (const roomCanvas of [room, livingRoom]) {
+for (const roomCanvas of [room, livingRoom, livingStage]) {
   roomCanvas.addEventListener("keydown", (event) => {
     if (!arrows.includes(event.key)) return;
     event.preventDefault();
