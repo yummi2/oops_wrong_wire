@@ -60,9 +60,17 @@ body {
   width: 25.125%;
   height: 70.36%;
 }
+#living-stage[data-room="4"] #living-character {
+  width: 24.5%;
+  --anchor-y: 84.5%;
+}
+#living-stage[data-room="5"] #living-character {
+  width: 27.5%;
+  height: 80%;
+}
 .room-character {
-  transform-origin: 49.3% 98.4%;
-  transform: translate(-49.3%, -98.4%) scaleX(var(--facing, 1));
+  transform-origin: 49.3% var(--anchor-y, 98.4%);
+  transform: translate(-49.3%, calc(-1 * var(--anchor-y, 98.4%))) scaleX(var(--facing, 1));
 }
 .room-character img, .room-character span { position: absolute; inset: 0; width: 100%; height: 100%; }
 .room-character span { background: #f4f1ee; }

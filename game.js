@@ -35,7 +35,26 @@ const livingStage = document.querySelector("#living-stage");
 const livingBackground = document.querySelector("#living-background");
 const livingResting = document.querySelector("#living-resting");
 const livingCharacter = document.querySelector("#living-character");
-const livingOrigin = { x: 219, y: 480 };
+const layeredRooms = {
+  3: {
+    name: "Wohnzimmer",
+    background: "assets/Wohzimmer/Wohnzimmer_ohne_figur.png",
+    resting: "assets/Wohzimmer/Wohnzimmer_mit_figure.png",
+    origin: { x: 219, y: 480 },
+  },
+  4: {
+    name: "Küche",
+    background: "assets/Küche/küche_ohne_figur.png",
+    resting: "assets/Küche/Küche_mit_figur.png",
+    origin: { x: 226, y: 496 },
+  },
+  5: {
+    name: "Badezimmer",
+    background: "assets/Badezimmer/Badezimmer_ohne_figur.png",
+    resting: "assets/Badezimmer/Badezimmer_mit_figur.png",
+    origin: { x: 211, y: 490 },
+  },
+};
 const wireView = document.querySelector("#wire-lines").getContext("2d");
 const livingScene = new Image();
 let current = 0;
@@ -238,19 +257,26 @@ async function activateResultRoom() {
   if (wireOk.disabled) return;
   wireOk.disabled = true;
   try {
-    if (resultAsset === 3) {
+    const layered = layeredRooms[resultAsset];
+    if (layered) {
+      livingBackground.src = layered.background;
+      livingResting.src = layered.resting;
       await Promise.all([livingBackground.decode(), livingResting.decode()]);
+      livingStage.dataset.room = resultAsset;
+      livingStage.setAttribute("aria-label", `${layered.name}. Bewege dich mit den Pfeiltasten. Die Tür ist links.`);
     } else if (!resultLayers.has(resultAsset)) {
       const movementArt = resultAsset === 7 ? resultArt[7] : livingScene;
       if (resultAsset !== 7) livingScene.src = `assets/Asset_${resultAsset}_bewegen.png`;
       await movementArt.decode();
-      const layers = resultAsset === 7 ? makeSwitchRoomLayers(movementArt) : makeLivingLayers(resultAsset);
+      const layers = resultAsset === 7 ? makeSwitchRoomLayers(movementArt) : makeTelevisionLayers();
       resultLayers.set(resultAsset, layers);
     }
-    const layered = resultAsset === 3;
     livingLayers = resultLayers.get(resultAsset);
-    Object.assign(livingPosition, layered ? livingOrigin : livingLayers.origin);
+    Object.assign(livingPosition, layered ? layered.origin : livingLayers.origin);
     livingFacing = 1;
+    if (layered) {
+      drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496);
+    }
     resultArt[resultAsset].hidden = true;
     wireOk.hidden = true;
     const activeRoom = layered ? livingStage : livingRoom;
@@ -279,16 +305,9 @@ function openWiring() {
   portButtons[0].focus();
 }
 
-function makeLivingLayers(asset) {
-  if (asset === 5) return makeLaundryLayers();
-  const kitchen = asset === 4;
-  const origins = { 4: { x: 226, y: 496 }, 6: { x: 221, y: 490 } };
-  const spriteBounds = {
-    4: { x: 155, y: 208, width: 175, height: 288 },
-    6: { x: 132, y: 113, width: 196, height: 383 },
-  };
-  const origin = origins[asset];
-  const bounds = spriteBounds[asset];
+function makeTelevisionLayers() {
+  const origin = { x: 221, y: 490 };
+  const bounds = { x: 132, y: 113, width: 196, height: 383 };
   const televisionOutline =
     "M157 149 L171 140 L174 126 L180 122 L181 130 Q199 115 214 115 " +
     "L208 123 L231 115 L231 126 Q248 127 253 138 L246 139 L253 150 " +
@@ -306,20 +325,7 @@ function makeLivingLayers(asset) {
     "L149 297 L154 277 L164 265 L172 248 L166 242 L168 232 L175 224 " +
     "L175 218 L188 212 L207 211 L207 200 L194 205 L181 204 L176 196 " +
     "L173 184 L167 188 L160 182 L161 170 L156 173 L158 160 L164 153 Z";
-  const silhouette = new Path2D(kitchen
-    ? "M179 244 L195 234 L192 223 L199 219 L204 223 Q217 213 228 212 L224 218 " +
-      "L244 212 L242 221 Q256 222 262 233 L255 233 L263 245 L258 252 " +
-      "Q266 280 253 289 L243 295 L246 303 L256 314 L267 339 L278 344 " +
-      "L285 361 L306 373 L324 378 L328 385 L325 394 L315 395 L303 388 " +
-      "L275 379 L261 371 L258 391 L257 406 L252 421 L266 446 L273 469 " +
-      "L286 487 L285 496 L252 496 L239 481 L225 451 L217 467 L214 484 " +
-      "L205 496 L181 496 L186 483 L196 466 L201 449 L210 419 L213 406 " +
-      "L200 413 L184 404 L181 399 L179 413 L172 433 L167 434 L157 430 " +
-      "L158 421 L165 402 L174 382 L171 373 L176 352 L185 342 L185 327 " +
-      "L189 317 L185 309 L195 301 L221 297 L218 289 L205 290 L197 283 " +
-      "L195 271 L186 272 L183 263 L177 263 L182 252 L178 250 Z"
-    : televisionOutline,
-  );
+  const silhouette = new Path2D(televisionOutline);
   const background = document.createElement("canvas");
   background.width = livingRoom.width;
   background.height = livingRoom.height;
@@ -329,29 +335,25 @@ function makeLivingLayers(asset) {
   // Restore the parts of the wall, couch and floor behind the original pose.
   paint.save();
   paint.clip(silhouette);
-  if (kitchen) {
-    paintKitchenBehindCharacter(paint);
-  } else {
-    paint.fillStyle = "#cec6c5";
-    paint.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-    paint.translate(16, -9);
-    paint.scale(0.93, 1);
-    paint.lineWidth = 2.3;
-    paint.strokeStyle = "#292421";
-    const couch = new Path2D("M133 256 L279 258 Q305 257 309 280 L311 305 L372 311 L374 419 L141 459 Z");
-    paint.fillStyle = "#afc6c6";
-    paint.fill(couch);
-    paint.stroke(couch);
-    const cushion = new Path2D("M270 285 Q309 296 351 284 L354 290 L338 328 L337 346 L250 342 L263 328 Z");
-    paint.fillStyle = "#a293ae";
-    paint.fill(cushion);
-    paint.stroke(cushion);
-    paint.fillStyle = "#d0d1cc";
-    paint.fill(new Path2D("M141 456 L277 431 L278 449 L151 468 L141 477 Z"));
-    paint.fillStyle = "#c4b6b1";
-    paint.fill(new Path2D("M145 474 L279 448 L279 496 L145 496 Z"));
-    paint.stroke(new Path2D("M144 350 Q205 345 251 345 Q280 344 313 358 M156 415 L258 402 L277 399 M151 468 L280 449"));
-  }
+  paint.fillStyle = "#cec6c5";
+  paint.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+  paint.translate(16, -9);
+  paint.scale(0.93, 1);
+  paint.lineWidth = 2.3;
+  paint.strokeStyle = "#292421";
+  const couch = new Path2D("M133 256 L279 258 Q305 257 309 280 L311 305 L372 311 L374 419 L141 459 Z");
+  paint.fillStyle = "#afc6c6";
+  paint.fill(couch);
+  paint.stroke(couch);
+  const cushion = new Path2D("M270 285 Q309 296 351 284 L354 290 L338 328 L337 346 L250 342 L263 328 Z");
+  paint.fillStyle = "#a293ae";
+  paint.fill(cushion);
+  paint.stroke(cushion);
+  paint.fillStyle = "#d0d1cc";
+  paint.fill(new Path2D("M141 456 L277 431 L278 449 L151 468 L141 477 Z"));
+  paint.fillStyle = "#c4b6b1";
+  paint.fill(new Path2D("M145 474 L279 448 L279 496 L145 496 Z"));
+  paint.stroke(new Path2D("M144 350 Q205 345 251 345 Q280 344 313 358 M156 415 L258 402 L277 399 M151 468 L280 449"));
   paint.restore();
 
   const sprite = document.createElement("canvas");
@@ -361,76 +363,6 @@ function makeLivingLayers(asset) {
   const cutout = sprite.getContext("2d");
   cutout.translate(-x, -y);
   cutout.clip(silhouette);
-  cutout.drawImage(livingScene, 0, 0, background.width, background.height);
-  return { background, sprite, origin, bounds };
-}
-
-function paintKitchenBehindCharacter(paint) {
-  paint.fillStyle = "#f9f3e2";
-  paint.fillRect(150, 206, 186, 94);
-  paint.fillStyle = "#d8d5cd";
-  paint.fillRect(150, 300, 186, 27);
-  paint.fillStyle = "#b8ab9a";
-  paint.fillRect(150, 327, 186, 169);
-  paint.strokeStyle = "#28201c";
-  paint.lineWidth = 2.5;
-  paint.stroke(new Path2D(
-    "M149 299 L337 302 M151 325 L337 328 M150 343 L337 348 " +
-    "M172 327 L172 496 M295 327 L295 478 M316 347 L316 477 M316 395 L336 396",
-  ));
-}
-
-function makeLaundryLayers() {
-  const bounds = { x: 122, y: 112, width: 193, height: 384 };
-  const origin = { x: 211, y: 490 };
-  const outline = new Path2D(
-    "M146 150 L158 142 L162 128 L170 124 L171 132 Q187 115 201 114 " +
-    "L195 123 L219 115 L219 125 Q235 128 240 139 L232 141 L240 151 " +
-    "L237 160 L233 154 Q242 185 235 194 L215 207 L215 215 L230 224 " +
-    "L237 244 L240 260 L254 267 L259 278 L265 287 L280 297 L301 301 " +
-    "L312 307 L313 318 L305 322 L294 320 L271 311 L249 302 L241 300 " +
-    "L235 305 L235 326 L226 341 L231 354 L241 381 L247 408 L261 431 " +
-    "L269 447 L286 445 L297 452 L300 458 L288 474 L270 489 L259 491 " +
-    "L247 466 L249 457 L235 455 L225 445 L220 426 L206 402 L199 387 " +
-    "L188 413 L180 427 L179 445 L167 455 L160 455 L155 462 L170 468 " +
-    "L183 478 L186 489 L175 494 L154 491 L137 481 L132 475 L135 464 " +
-    "L142 455 L142 441 L150 423 L166 401 L178 380 L184 350 L183 339 " +
-    "L166 341 L157 335 L159 321 L154 318 L148 337 L145 354 L138 367 " +
-    "L130 369 L123 361 L123 349 L133 327 L138 311 L136 294 L142 277 " +
-    "L154 264 L159 251 L153 247 L154 235 L163 225 L174 218 L190 214 " +
-    "L194 205 L183 203 L173 205 L164 199 L162 189 L154 187 L150 174 " +
-    "L145 174 L146 164 L151 154 Z",
-  );
-  const background = document.createElement("canvas");
-  background.width = livingRoom.width;
-  background.height = livingRoom.height;
-  const paint = background.getContext("2d");
-  paint.drawImage(livingScene, 0, 0, background.width, background.height);
-  paint.save();
-  paint.clip(outline);
-  paint.fillStyle = "#f8f9f1";
-  paint.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-  paint.fillStyle = "#080808";
-  paint.fill(new Path2D("M123 438 L218 404 L317 403 L317 427 L123 455 Z"));
-  paint.fillStyle = "#d4d5cd";
-  paint.fill(new Path2D("M123 441 L214 427 L317 426 L317 496 L123 496 Z"));
-  paint.strokeStyle = "#222321";
-  paint.lineWidth = 2.5;
-  paint.fillStyle = "#c5c9be";
-  const basket = new Path2D("M228 347 L376 343 L358 434 Q301 449 247 434 Z");
-  paint.fill(basket);
-  paint.stroke(basket);
-  paint.fillStyle = "#efb6cb";
-  paint.fill(new Path2D("M228 350 Q237 333 254 328 Q269 318 286 332 L308 349 Z"));
-  paint.stroke(new Path2D("M228 348 L306 350 M232 361 L302 363 M241 374 L246 386 L255 386 L253 374 Z M246 397 L248 408 L258 408 L257 397 Z"));
-  paint.restore();
-
-  const sprite = document.createElement("canvas");
-  sprite.width = bounds.width;
-  sprite.height = bounds.height;
-  const cutout = sprite.getContext("2d");
-  cutout.translate(-bounds.x, -bounds.y);
-  cutout.clip(outline);
   cutout.drawImage(livingScene, 0, 0, background.width, background.height);
   return { background, sprite, origin, bounds };
 }
@@ -533,9 +465,9 @@ replay.addEventListener("click", () => {
 });
 
 function drawLivingRoom(dx, dy, speed) {
-  const layered = resultAsset === 3;
+  const layered = layeredRooms[resultAsset];
   const switchRoom = resultAsset === 7;
-  const minY = (layered ? livingOrigin : livingLayers.origin).y - (resultAsset === 4 ? 0 : 19);
+  const minY = (layered ? layered.origin : livingLayers.origin).y - (resultAsset === 4 ? 0 : 19);
   const maxY = resultAsset === 4 ? 510 : switchRoom ? 492 : 490;
   const minX = switchRoom ? 88 : resultAsset === 5 ? 164 : 178;
   const maxX = switchRoom ? 418 : 378;
@@ -555,7 +487,7 @@ function drawLivingRoom(dx, dy, speed) {
   }
 
   if (layered) {
-    drawRoomCharacter(livingResting, livingCharacter, livingPosition, livingOrigin, livingFacing, 800, 496);
+    drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496);
     return;
   }
   livingView.drawImage(livingLayers.background, 0, 0);
