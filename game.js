@@ -28,7 +28,6 @@ const lightOnArt = document.querySelector("#light-on-art");
 const ending = document.querySelector("#ending");
 const endArt = document.querySelector("#end-art");
 const replay = document.querySelector("#replay");
-const resultAssets = { 1: 3, 2: 4, 3: 6, 4: 5, 5: 7 };
 const livingStage = document.querySelector("#living-stage");
 const livingBackground = document.querySelector("#living-background");
 const livingResting = document.querySelector("#living-resting");
@@ -36,9 +35,9 @@ const livingCharacter = document.querySelector("#living-character");
 const layeredRooms = {
   3: {
     name: "Wohnzimmer",
-    preview: "assets/Wohnzimmer/Wohnzimmer_ohne_infos.png",
-    background: "assets/Wohnzimmer/Wohnzimmer_ohne_figur.png",
-    resting: "assets/Wohnzimmer/Wohnzimmer_mit_figure.png",
+    preview: "assets/Wohnzimmer/Wohnzimmer_musik/Wohnzimmer_ohne_infos.png",
+    background: "assets/Wohnzimmer/Wohnzimmer_musik/Wohnzimmer_ohne_figur.png",
+    resting: "assets/Wohnzimmer/Wohnzimmer_musik/Wohnzimmer_mit_figure.png",
     origin: { x: 219, y: 480 },
   },
   4: {
@@ -57,15 +56,15 @@ const layeredRooms = {
   },
   6: {
     name: "Wohnzimmer",
-    preview: "assets/Wohnzimmer/tv_on_1.png",
-    background: "assets/Wohnzimmer/tv_on_ohne_figur.png",
-    resting: "assets/Wohnzimmer/tv_on_mit_figur.png",
+    preview: "assets/Wohnzimmer/tv/tv_on_1.png",
+    background: "assets/Wohnzimmer/tv/tv_on_ohne_figur.png",
+    resting: "assets/Wohnzimmer/tv/tv_on_mit_figur.png",
     origin: { x: 221, y: 490 },
   },
   7: {
     name: "Dunkles Wohnzimmer",
-    background: "assets/Wohnzimmer/lampe_aus_ohne_figur.png",
-    resting: "assets/Wohnzimmer/Lampe_aus_mit_figur.png",
+    background: "assets/Wohnzimmer/lampe/lampe_aus_ohne_figur.png",
+    resting: "assets/Wohnzimmer/lampe/Lampe_aus_mit_figur.png",
     origin: { x: 132, y: 492 },
   },
 };
@@ -104,9 +103,19 @@ const topPorts = [[306, 117], [410, 118], [518, 117]];
 const bottomPorts = [[308, 243], [413, 246], [516, 246]];
 const wireColors = ["#ad3439", "#265baa", "#21764f"];
 const combinations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+const resultAssets = new Map();
+let remainingRooms = shuffle([3, 4, 5, 6]);
 let connections = [...combinations[0]];
 let selectedPort = null;
 let manualWiring = false;
+
+function shuffle(items) {
+  for (let index = items.length - 1; index > 0; index--) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [items[index], items[other]] = [items[other], items[index]];
+  }
+  return items;
+}
 
 function boardButton(label, [x, y], width, height, onClick) {
   const button = document.createElement("button");
@@ -231,47 +240,62 @@ wireConfirm.addEventListener("click", async () => {
   const resultIndex = combinations.findIndex((combination) =>
     combination.every((target, index) => target === connections[index]),
   );
-  const nextAsset = resultAssets[resultIndex];
-  if (nextAsset !== undefined) {
-    const nextImage = resultArt[nextAsset];
-    const layered = layeredRooms[nextAsset];
-    const showInfo = Boolean(layered.preview && firstChoice);
-    wireConfirm.disabled = true;
-    try {
-      if (layered.preview && !showInfo) {
-        nextImage.src = layered.preview;
-        nextImage.alt = `${layered.name}. Bewege die Figur mit den Pfeiltasten. Die Tür ist links.`;
-      }
-      await nextImage.decode();
-    } catch (error) {
-      console.error("Das Ergebnisbild konnte nicht geladen werden.", error);
-      wireConfirm.focus();
-      return;
-    } finally {
-      wireConfirm.disabled = false;
-    }
-    firstChoice = false;
-    resultAsset = nextAsset;
-    lightSwitchReached = false;
-    lightOnArt.hidden = true;
-    for (const [asset, image] of Object.entries(resultArt)) {
-      image.hidden = Number(asset) !== resultAsset;
-    }
+  if (resultIndex === -1) return;
+  let nextAsset = resultAssets.get(resultIndex);
+  if (nextAsset === undefined) {
+    nextAsset = null;
+    if (resultAssets.size === combinations.length - 1) nextAsset = 7;
+    else if (resultIndex !== 0) nextAsset = remainingRooms.at(-1) ?? null;
+  }
+  if (nextAsset === null) {
+    resultAssets.set(resultIndex, null);
     wiring.hidden = true;
-    wireOk.hidden = !showInfo;
-    wireResult.hidden = false;
-    wireResult.focus();
+    returnToCellar();
     return;
   }
-  firstChoice = false;
+  const nextImage = resultArt[nextAsset];
+  const layered = layeredRooms[nextAsset];
+  const showInfo = Boolean(layered.preview && firstChoice);
+  wireConfirm.disabled = true;
+  try {
+    if (layered.preview && !showInfo) {
+      nextImage.src = layered.preview;
+      nextImage.alt = `${layered.name}. Bewege die Figur mit den Pfeiltasten. Die Tür ist links.`;
+    }
+    await nextImage.decode();
+  } catch (error) {
+    console.error("Das Ergebnisbild konnte nicht geladen werden.", error);
+    wireConfirm.focus();
+    return;
+  } finally {
+    wireConfirm.disabled = false;
+  }
+  if (layered.preview && !resultAssets.has(resultIndex)) remainingRooms.pop();
+  resultAssets.set(resultIndex, nextAsset);
+  if (showInfo) firstChoice = false;
+  resultAsset = nextAsset;
+  lightSwitchReached = false;
+  lightOnArt.hidden = true;
+  for (const [asset, image] of Object.entries(resultArt)) {
+    image.hidden = Number(asset) !== resultAsset;
+  }
   wiring.hidden = true;
-  resumeRoom();
+  wireOk.hidden = !showInfo;
+  wireResult.hidden = false;
+  wireResult.focus();
 });
 
 function resumeRoom() {
   play.hidden = false;
   keys.clear();
   room.focus();
+}
+
+function returnToCellar() {
+  Object.assign(position, origin);
+  facing = 1;
+  nearBox = false;
+  resumeRoom();
 }
 
 async function activateResultRoom() {
@@ -343,13 +367,12 @@ async function showEnding() {
 
 replay.addEventListener("click", () => {
   ending.hidden = true;
+  resultAssets.clear();
+  remainingRooms = shuffle([3, 4, 5, 6]);
   connections = [...combinations[0]];
   manualWiring = false;
   selectedPort = null;
-  Object.assign(position, origin);
-  facing = 1;
-  nearBox = false;
-  resumeRoom();
+  returnToCellar();
 });
 
 function drawLivingRoom(dx, dy, speed) {
@@ -366,10 +389,7 @@ function drawLivingRoom(dx, dy, speed) {
   if (!switchRoom && livingPosition.x === minX) {
     livingStage.hidden = true;
     wireResult.hidden = true;
-    Object.assign(position, origin);
-    facing = 1;
-    nearBox = false;
-    resumeRoom();
+    returnToCellar();
     return;
   }
 
