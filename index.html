@@ -21,11 +21,20 @@
       </div>
     </section>
     <section id="menu" class="cover" aria-label="Startbildschirm" hidden>
-      <img src="assets/Asset_1.png" alt="Die Wohnzimmerlampe funktioniert nicht. Finde die richtige Kabelkombination, um sie einzuschalten.">
+      <img src="assets/Keller/Keller_mit_infos.png" alt="Die Wohnzimmerlampe funktioniert nicht. Finde die richtige Kabelkombination, um sie einzuschalten.">
       <button id="start" type="button">Start</button>
     </section>
     <section id="play" class="cover" aria-label="Labor" hidden>
-      <canvas id="room" width="1280" height="794" tabindex="0" aria-label="Labor. Bewege die Figur mit den Pfeiltasten."></canvas>
+      <div id="room" role="region" tabindex="0" aria-label="Keller. Bewege die Figur mit den Pfeiltasten.">
+        <img id="cellar-background" src="assets/Keller/Keller_ohne_figur.png" alt="">
+        <img id="cellar-resting" src="assets/Keller/Keller_mit_figur.png" alt="">
+        <div id="cellar-character" aria-hidden="true" hidden>
+          <span class="character-shirt"></span>
+          <span class="character-shoe-left"></span>
+          <span class="character-shoe-right"></span>
+          <img id="cellar-sprite" src="assets/figur_bewegt.png" alt="">
+        </div>
+      </div>
     </section>
     <section id="wiring" aria-label="Kabel verbinden" hidden>
       <div id="wire-board" class="cover">
