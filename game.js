@@ -12,17 +12,28 @@ const roomSounds = {
   4: document.querySelector("#coffee-machine-sound"),
   5: document.querySelector("#washing-machine-sound"),
 };
+const roomReactions = {
+  3: document.querySelector("#music-reaction-sound"),
+  4: document.querySelector("#coffee-reaction-sound"),
+  5: document.querySelector("#washer-reaction-sound"),
+  6: document.querySelector("#tv-reaction-sound"),
+};
 const lightSwitchSound = document.querySelector("#light-switch-sound");
 const screamSound = document.querySelector("#scream-sound");
 const endingSound = document.querySelector("#ending-sound");
+const laughSound = document.querySelector("#laugh-sound");
 const soundEffects = [
   buttonSound, cableSound, footstepSound, doorOpenSound, doorCloseSound,
-  lightSwitchSound, screamSound, endingSound, ...Object.values(roomSounds),
+  lightSwitchSound, screamSound, endingSound, laughSound, ...Object.values(roomSounds),
+  ...Object.values(roomReactions),
 ];
 const normalMusicVolume = 0.35;
 const roomMusicVolume = 0.14;
 backgroundMusic.volume = normalMusicVolume;
 buttonSound.volume = 0.5;
+endingSound.volume = 0.55;
+roomSounds[4].volume = 0.45;
+roomSounds[5].volume = 0.75;
 const soundToggle = document.querySelector("#sound-toggle");
 const intro = document.querySelector("#intro");
 const menu = document.querySelector("#menu");
@@ -100,6 +111,7 @@ let current = 0;
 let musicActive = true;
 let footstepsActive = false;
 let activeRoomSound;
+let roomReactionTimer;
 
 function canPlayBackgroundMusic() {
   return musicActive && shock.hidden && activeRoomSound !== roomSounds[3] && !backgroundMusic.muted;
@@ -414,6 +426,8 @@ wireConfirm.addEventListener("click", async () => {
   wireOk.hidden = !showInfo;
   wireResult.hidden = false;
   setRoomAudio(resultAsset);
+  const reaction = roomReactions[resultAsset];
+  if (reaction) roomReactionTimer = setTimeout(() => playEffect(reaction), 1_000);
   wireResult.focus();
 });
 
@@ -425,6 +439,8 @@ function resumeRoom() {
 }
 
 function returnToCellar() {
+  clearTimeout(roomReactionTimer);
+  roomReactions[resultAsset]?.pause();
   Object.assign(position, origin);
   facing = 1;
   nearBox = false;
@@ -501,6 +517,7 @@ async function showEnding() {
     wireResult.hidden = true;
     lightOnArt.hidden = true;
     ending.hidden = false;
+    playEffect(laughSound);
     replay.focus();
   } catch (error) {
     console.error("Das Endbild konnte nicht geladen werden.", error);
@@ -508,6 +525,7 @@ async function showEnding() {
 }
 
 replay.addEventListener("click", () => {
+  laughSound.pause();
   endingSound.pause();
   endingSound.currentTime = 0;
   ending.hidden = true;
