@@ -13,9 +13,10 @@ const roomSounds = {
   5: document.querySelector("#washing-machine-sound"),
 };
 const lightSwitchSound = document.querySelector("#light-switch-sound");
+const endingSound = document.querySelector("#ending-sound");
 const soundEffects = [
   buttonSound, cableSound, footstepSound, doorOpenSound, doorCloseSound,
-  lightSwitchSound, ...Object.values(roomSounds),
+  lightSwitchSound, endingSound, ...Object.values(roomSounds),
 ];
 const normalMusicVolume = 0.35;
 const roomMusicVolume = 0.14;
@@ -484,6 +485,7 @@ async function showEnding() {
     wireResult.hidden = true;
     lightOnArt.hidden = true;
     ending.hidden = false;
+    playEffect(endingSound);
     replay.focus();
   } catch (error) {
     console.error("Das Endbild konnte nicht geladen werden.", error);
@@ -491,6 +493,8 @@ async function showEnding() {
 }
 
 replay.addEventListener("click", () => {
+  endingSound.pause();
+  endingSound.currentTime = 0;
   ending.hidden = true;
   backgroundMusic.currentTime = 0;
   musicActive = true;
