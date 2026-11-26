@@ -34,6 +34,20 @@ body {
 .top { background: var(--ink); color: var(--paper); }
 .brand { font-weight: 900; letter-spacing: .07em; }
 .brand span { color: var(--yellow); font-size: 1.45em; vertical-align: middle; margin-right: .25em; }
+#sound-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 .5em;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+#sound-toggle[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
+#sound-toggle:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
 .cover { position: relative; overflow: hidden; background: #ffe8a1; }
 .cover img { display: block; width: 100%; height: auto; }
 #start {

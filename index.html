@@ -8,9 +8,13 @@
   <script src="game.js" defer></script>
 </head>
 <body>
+  <audio id="background-music" src="sounds/background.wav" preload="auto" autoplay loop></audio>
   <main class="cabinet">
     <header class="top">
       <span class="brand"><span aria-hidden="true">ϟ</span> OOPS! WRONG WIRE</span>
+      <button id="sound-toggle" type="button" aria-label="Ton stummschalten" aria-pressed="false">
+        <span aria-hidden="true">🔊</span>
+      </button>
     </header>
     <section id="intro" class="intro" aria-label="Oops! Wrong Wire">
       <div class="cover">

@@ -1,6 +1,8 @@
 "use strict";
 
 const frames = [...document.querySelectorAll("#intro .cover img")];
+const backgroundMusic = document.querySelector("#background-music");
+const soundToggle = document.querySelector("#sound-toggle");
 const intro = document.querySelector("#intro");
 const menu = document.querySelector("#menu");
 const start = document.querySelector("#start");
@@ -74,6 +76,33 @@ const layeredRooms = {
 let firstChoice = true;
 const wireView = document.querySelector("#wire-lines").getContext("2d");
 let current = 0;
+let musicActive = true;
+
+function playBackgroundMusic() {
+  if (musicActive && !backgroundMusic.muted && backgroundMusic.paused) {
+    backgroundMusic.play().catch(() => {
+      // A browser may require a click or key press before allowing audio.
+    });
+  }
+}
+
+function startMusicOnInteraction(event) {
+  if (!soundToggle.contains(event.target)) playBackgroundMusic();
+}
+
+document.addEventListener("click", startMusicOnInteraction);
+document.addEventListener("keydown", startMusicOnInteraction);
+soundToggle.addEventListener("click", () => {
+  if (musicActive && backgroundMusic.paused && !backgroundMusic.muted) {
+    playBackgroundMusic();
+    return;
+  }
+  backgroundMusic.muted = !backgroundMusic.muted;
+  soundToggle.setAttribute("aria-pressed", String(backgroundMusic.muted));
+  soundToggle.firstElementChild.textContent = backgroundMusic.muted ? "🔇" : "🔊";
+  playBackgroundMusic();
+});
+playBackgroundMusic();
 
 function advanceIntro() {
   const lastFrame = current === frames.length - 1;
@@ -368,6 +397,8 @@ async function showLightOn() {
     await lightOnArt.decode();
     livingStage.hidden = true;
     lightOnArt.hidden = false;
+    musicActive = false;
+    backgroundMusic.pause();
     wireResult.focus();
     setTimeout(showEnding, 3_000);
   } catch (error) {
@@ -389,6 +420,9 @@ async function showEnding() {
 
 replay.addEventListener("click", () => {
   ending.hidden = true;
+  backgroundMusic.currentTime = 0;
+  musicActive = true;
+  playBackgroundMusic();
   resultAssets.clear();
   remainingRooms = shuffle([3, 4, 5, 6]);
   connections = [...combinations[0]];
