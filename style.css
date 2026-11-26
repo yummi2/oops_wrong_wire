@@ -48,7 +48,7 @@ body {
   cursor: pointer;
 }
 #start:focus-visible { outline: 3px solid #6333ad; outline-offset: -4px; border-radius: 10px; }
-#room, #living-room { display: block; width: 100%; height: auto; }
+#room { display: block; width: 100%; height: auto; }
 #room, #living-stage { position: relative; }
 #cellar-resting, #living-resting, .room-character { position: absolute; pointer-events: none; }
 #cellar-resting, #living-resting { inset: 0; }
@@ -84,7 +84,7 @@ body {
 .room-character .character-shoe-right {
   clip-path: polygon(65% 90.4%, 72% 88.9%, 78% 86.9%, 84% 85.9%, 87% 87.3%, 87% 89.3%, 83% 92.4%, 77% 95.2%, 72% 96.4%, 67% 94.3%);
 }
-#room:focus-visible, #living-room:focus-visible, #living-stage:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
+#room:focus-visible, #living-stage:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
 #wire-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .wire-hit {
   position: absolute;

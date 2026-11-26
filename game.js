@@ -29,8 +29,6 @@ const ending = document.querySelector("#ending");
 const endArt = document.querySelector("#end-art");
 const replay = document.querySelector("#replay");
 const resultAssets = { 1: 3, 2: 4, 3: 6, 4: 5, 5: 7 };
-const livingRoom = document.querySelector("#living-room");
-const livingView = livingRoom.getContext("2d");
 const livingStage = document.querySelector("#living-stage");
 const livingBackground = document.querySelector("#living-background");
 const livingResting = document.querySelector("#living-resting");
@@ -60,6 +58,12 @@ const layeredRooms = {
     resting: "assets/Wohnzimmer/tv_on_mit_figur.png",
     origin: { x: 221, y: 490 },
   },
+  7: {
+    name: "Dunkles Wohnzimmer",
+    background: "assets/Wohnzimmer/lampe_aus_ohne_figur.png",
+    resting: "assets/Wohnzimmer/Lampe_aus_mit_figur.png",
+    origin: { x: 132, y: 492 },
+  },
 };
 const wireView = document.querySelector("#wire-lines").getContext("2d");
 let current = 0;
@@ -86,7 +90,6 @@ const keys = new Set();
 const arrows = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 let facing = 1;
 let nearBox = false;
-let livingLayers;
 let resultAsset;
 const livingPosition = { x: 0, y: 0 };
 let livingFacing = 1;
@@ -262,27 +265,19 @@ async function activateResultRoom() {
   wireOk.disabled = true;
   try {
     const layered = layeredRooms[resultAsset];
-    if (layered) {
-      livingBackground.src = layered.background;
-      livingResting.src = layered.resting;
-      await Promise.all([livingBackground.decode(), livingResting.decode()]);
-      livingStage.dataset.room = resultAsset;
-      livingStage.setAttribute("aria-label", `${layered.name}. Bewege dich mit den Pfeiltasten. Die Tür ist links.`);
-    } else if (!livingLayers) {
-      const movementArt = resultArt[7];
-      await movementArt.decode();
-      livingLayers = makeSwitchRoomLayers(movementArt);
-    }
-    Object.assign(livingPosition, layered ? layered.origin : livingLayers.origin);
+    livingBackground.src = layered.background;
+    livingResting.src = layered.resting;
+    await Promise.all([livingBackground.decode(), livingResting.decode()]);
+    livingStage.dataset.room = resultAsset;
+    const destination = resultAsset === 7 ? "Der Lichtschalter ist rechts." : "Die Tür ist links.";
+    livingStage.setAttribute("aria-label", `${layered.name}. Bewege dich mit den Pfeiltasten. ${destination}`);
+    Object.assign(livingPosition, layered.origin);
     livingFacing = 1;
-    if (layered) {
-      drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496);
-    }
+    drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496);
     resultArt[resultAsset].hidden = true;
     wireOk.hidden = true;
-    const activeRoom = layered ? livingStage : livingRoom;
-    activeRoom.hidden = false;
-    activeRoom.focus();
+    livingStage.hidden = false;
+    livingStage.focus();
   } catch (error) {
     console.error("Das Bewegungsbild konnte nicht geladen werden.", error);
   } finally {
@@ -292,7 +287,7 @@ async function activateResultRoom() {
 
 wireOk.addEventListener("click", activateResultRoom);
 wireResult.addEventListener("keydown", (event) => {
-  if (!wireOk.hidden || !livingRoom.hidden || !livingStage.hidden || !lightOnArt.hidden || !arrows.includes(event.key)) return;
+  if (!wireOk.hidden || !livingStage.hidden || !lightOnArt.hidden || !arrows.includes(event.key)) return;
   event.preventDefault();
   keys.add(event.key);
   activateResultRoom();
@@ -306,72 +301,12 @@ function openWiring() {
   portButtons[0].focus();
 }
 
-function makeSwitchRoomLayers(art) {
-  const origin = { x: 132, y: 492 };
-  const bounds = { x: 48, y: 156, width: 174, height: 340 };
-  const outline = new Path2D(
-    "M73 190 L86 182 L88 171 L94 166 L96 175 Q109 159 123 159 " +
-    "L117 168 L137 160 L138 169 Q151 170 157 181 L150 181 L157 192 " +
-    "L152 200 L150 195 Q159 226 149 234 L135 242 L134 251 L146 256 " +
-    "L154 267 L163 290 L171 295 L176 310 L195 323 L209 326 L220 331 " +
-    "L219 341 L213 345 L199 341 L179 331 L162 324 L151 317 L149 337 " +
-    "L151 354 L140 364 L147 379 L155 400 L161 423 L167 444 L174 454 " +
-    "L185 453 L198 451 L206 458 L206 466 L193 480 L176 491 L169 490 " +
-    "L159 470 L153 464 L145 463 L136 454 L132 438 L125 413 L114 394 " +
-    "L103 423 L97 441 L92 457 L84 467 L92 474 L103 480 L108 489 " +
-    "L104 496 L87 496 L70 490 L57 481 L59 475 L66 465 L71 453 " +
-    "L72 440 L82 420 L91 402 L99 381 L104 360 L92 361 L88 354 L91 345 " +
-    "L84 340 L77 354 L74 369 L69 381 L62 384 L54 381 L49 375 L51 363 " +
-    "L58 351 L64 337 L63 326 L67 317 L66 309 L72 296 L82 285 L85 274 " +
-    "L80 268 L83 255 L92 247 L113 245 L113 235 L101 239 L91 236 " +
-    "L86 226 L82 224 L76 218 L76 208 L71 212 L72 204 L79 193 Z",
-  );
-  const background = document.createElement("canvas");
-  background.width = livingRoom.width;
-  background.height = livingRoom.height;
-  const paint = background.getContext("2d");
-  paint.drawImage(art, 0, 0, background.width, background.height);
-  paint.save();
-  paint.clip(outline);
-  paint.fillStyle = "#cec6c5";
-  paint.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-  paint.strokeStyle = "#262220";
-  paint.lineWidth = 2.5;
-  paint.fillStyle = "#a8c3c1";
-  const couch = new Path2D("M0 255 L132 255 Q154 254 161 275 L170 302 Q227 301 240 315 L244 414 L3 451 Z");
-  paint.fill(couch);
-  paint.stroke(couch);
-  paint.fillStyle = "#ab98b2";
-  const cushion = new Path2D("M146 285 L186 280 L205 285 L194 335 L146 337 Z");
-  paint.fill(cushion);
-  paint.stroke(cushion);
-  paint.fillStyle = "#d2d0c9";
-  paint.fill(new Path2D("M0 451 L247 411 L247 437 L0 467 Z"));
-  paint.fillStyle = "#beb1ab";
-  paint.fill(new Path2D("M0 465 L221 429 L246 438 L250 496 L0 496 Z"));
-  paint.fillStyle = "#bfbab0";
-  const table = new Path2D("M109 385 L254 366 L286 384 L242 414 L108 405 Z");
-  paint.fill(table);
-  paint.stroke(table);
-  paint.stroke(new Path2D("M19 402 L108 388 M32 432 L108 418 M112 407 L104 451 M149 409 L142 459"));
-  paint.restore();
-
-  const sprite = document.createElement("canvas");
-  sprite.width = bounds.width;
-  sprite.height = bounds.height;
-  const cutout = sprite.getContext("2d");
-  cutout.translate(-bounds.x, -bounds.y);
-  cutout.clip(outline);
-  cutout.drawImage(art, 0, 0, background.width, background.height);
-  return { background, sprite, origin, bounds };
-}
-
 async function showLightOn() {
   lightSwitchReached = true;
   keys.clear();
   try {
     await lightOnArt.decode();
-    livingRoom.hidden = true;
+    livingStage.hidden = true;
     lightOnArt.hidden = false;
     wireResult.focus();
     setTimeout(showEnding, 3_000);
@@ -406,7 +341,7 @@ replay.addEventListener("click", () => {
 function drawLivingRoom(dx, dy, speed) {
   const layered = layeredRooms[resultAsset];
   const switchRoom = resultAsset === 7;
-  const minY = (layered ? layered.origin : livingLayers.origin).y - (resultAsset === 4 ? 0 : 19);
+  const minY = layered.origin.y - (resultAsset === 4 ? 0 : 19);
   const maxY = resultAsset === 4 ? 510 : switchRoom ? 492 : 490;
   const minX = switchRoom ? 88 : resultAsset === 5 ? 164 : 178;
   const maxX = switchRoom ? 418 : 378;
@@ -415,7 +350,6 @@ function drawLivingRoom(dx, dy, speed) {
   if (dx) livingFacing = dx;
 
   if (!switchRoom && livingPosition.x === minX) {
-    livingRoom.hidden = true;
     livingStage.hidden = true;
     wireResult.hidden = true;
     Object.assign(position, origin);
@@ -425,20 +359,7 @@ function drawLivingRoom(dx, dy, speed) {
     return;
   }
 
-  if (layered) {
-    drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496);
-    return;
-  }
-  livingView.drawImage(livingLayers.background, 0, 0);
-  livingView.save();
-  livingView.translate(livingPosition.x, livingPosition.y);
-  livingView.scale(livingFacing, 1);
-  livingView.drawImage(
-    livingLayers.sprite,
-    livingLayers.bounds.x - livingLayers.origin.x,
-    livingLayers.bounds.y - livingLayers.origin.y,
-  );
-  livingView.restore();
+  drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496);
   if (switchRoom && livingPosition.x === maxX && !lightSwitchReached) showLightOn();
 }
 
@@ -461,7 +382,7 @@ function animate() {
     const dx = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
     const dy = Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"));
     const speed = step / (Math.hypot(dx, dy) || 1);
-    if (!livingRoom.hidden || !livingStage.hidden) {
+    if (!livingStage.hidden) {
       drawLivingRoom(dx, dy, speed);
       return;
     }
@@ -479,13 +400,13 @@ function animate() {
   requestAnimationFrame(frame);
 }
 
-for (const roomCanvas of [room, livingRoom, livingStage]) {
-  roomCanvas.addEventListener("keydown", (event) => {
+for (const movementRoom of [room, livingStage]) {
+  movementRoom.addEventListener("keydown", (event) => {
     if (!arrows.includes(event.key)) return;
     event.preventDefault();
     keys.add(event.key);
   });
-  roomCanvas.addEventListener("blur", () => keys.clear());
+  movementRoom.addEventListener("blur", () => keys.clear());
 }
 window.addEventListener("keyup", (event) => keys.delete(event.key));
 window.addEventListener("blur", () => keys.clear());
