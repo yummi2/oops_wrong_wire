@@ -2,6 +2,8 @@
 
 const frames = [...document.querySelectorAll("#intro .cover img")];
 const backgroundMusic = document.querySelector("#background-music");
+const buttonSound = document.querySelector("#button-sound");
+const cableSound = document.querySelector("#cable-sound");
 const soundToggle = document.querySelector("#sound-toggle");
 const intro = document.querySelector("#intro");
 const menu = document.querySelector("#menu");
@@ -92,12 +94,23 @@ function startMusicOnInteraction(event) {
 
 document.addEventListener("click", startMusicOnInteraction);
 document.addEventListener("keydown", startMusicOnInteraction);
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button || backgroundMusic.muted) return;
+  const sound = button.classList.contains("wire-combination") ? cableSound : buttonSound;
+  sound.currentTime = 0;
+  sound.play().catch(() => {
+    // Keep button actions available if playback fails.
+  });
+});
 soundToggle.addEventListener("click", () => {
   if (musicActive && backgroundMusic.paused && !backgroundMusic.muted) {
     playBackgroundMusic();
     return;
   }
   backgroundMusic.muted = !backgroundMusic.muted;
+  buttonSound.muted = backgroundMusic.muted;
+  cableSound.muted = backgroundMusic.muted;
   soundToggle.setAttribute("aria-pressed", String(backgroundMusic.muted));
   soundToggle.firstElementChild.textContent = backgroundMusic.muted ? "🔇" : "🔊";
   playBackgroundMusic();
