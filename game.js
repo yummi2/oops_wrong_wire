@@ -11,6 +11,7 @@ const roomSounds = {
   3: document.querySelector("#living-music-sound"),
   4: document.querySelector("#coffee-machine-sound"),
   5: document.querySelector("#washing-machine-sound"),
+  6: document.querySelector("#tv-sound"),
 };
 const roomReactions = {
   3: document.querySelector("#music-reaction-sound"),
@@ -33,7 +34,7 @@ backgroundMusic.volume = normalMusicVolume;
 buttonSound.volume = 0.5;
 endingSound.volume = 0.55;
 roomSounds[4].volume = 0.45;
-roomSounds[5].volume = 0.75;
+roomSounds[5].volume = 0.5;
 const soundToggle = document.querySelector("#sound-toggle");
 const intro = document.querySelector("#intro");
 const menu = document.querySelector("#menu");
@@ -114,7 +115,11 @@ let activeRoomSound;
 let roomReactionTimer;
 
 function canPlayBackgroundMusic() {
-  return musicActive && shock.hidden && activeRoomSound !== roomSounds[3] && !backgroundMusic.muted;
+  return musicActive && shock.hidden && !roomReplacesBackgroundMusic() && !backgroundMusic.muted;
+}
+
+function roomReplacesBackgroundMusic() {
+  return activeRoomSound === roomSounds[3] || activeRoomSound === roomSounds[6];
 }
 
 function playBackgroundMusic() {
@@ -156,7 +161,7 @@ function setRoomAudio(asset) {
   activeRoomSound?.pause();
   activeRoomSound = roomSounds[asset];
   backgroundMusic.volume = activeRoomSound ? roomMusicVolume : normalMusicVolume;
-  if (asset === 3) backgroundMusic.pause();
+  if (roomReplacesBackgroundMusic()) backgroundMusic.pause();
   else playBackgroundMusic();
   playRoomSound();
 }
@@ -427,7 +432,7 @@ wireConfirm.addEventListener("click", async () => {
   wireResult.hidden = false;
   setRoomAudio(resultAsset);
   const reaction = roomReactions[resultAsset];
-  if (reaction) roomReactionTimer = setTimeout(() => playEffect(reaction), 1_000);
+  if (reaction) roomReactionTimer = setTimeout(() => playEffect(reaction), 2_500);
   wireResult.focus();
 });
 
