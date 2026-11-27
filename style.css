@@ -33,7 +33,15 @@ body {
 }
 .top { background: var(--ink); color: var(--paper); }
 .brand { font-weight: 900; letter-spacing: .07em; }
-.brand span { color: var(--yellow); font-size: 1.45em; vertical-align: middle; margin-right: .25em; }
+.brand-bolt {
+  display: inline-block;
+  width: 1em;
+  height: 1.4em;
+  margin-right: .25em;
+  vertical-align: middle;
+  background: var(--yellow);
+  clip-path: polygon(47% 0, 94% 0, 65% 39%, 98% 39%, 24% 100%, 40% 55%, 5% 55%);
+}
 #sound-toggle {
   min-width: 44px;
   min-height: 44px;
