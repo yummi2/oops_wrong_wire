@@ -60,7 +60,6 @@ const resultArt = {
   4: document.querySelector("#result-art-4"),
   5: document.querySelector("#result-art-5"),
   6: document.querySelector("#result-art-6"),
-  7: document.querySelector("#result-art-7"),
 };
 const lightOnArt = document.querySelector("#light-on-art");
 const ending = document.querySelector("#ending");
@@ -98,12 +97,6 @@ const layeredRooms = {
     background: "assets/Wohnzimmer/tv/tv_on_ohne_figur.png",
     resting: "assets/Wohnzimmer/tv/tv_on_mit_figur.png",
     origin: { x: 221, y: 490 },
-  },
-  7: {
-    name: "Dunkles Wohnzimmer",
-    background: "assets/Wohnzimmer/lampe/lampe_aus_ohne_figur.png",
-    resting: "assets/Wohnzimmer/lampe/Lampe_aus_mit_figur.png",
-    origin: { x: 132, y: 492 },
   },
   8: {
     name: "Schlafzimmer",
@@ -227,7 +220,6 @@ let nearBox = false;
 let resultAsset;
 const livingPosition = { x: 0, y: 0 };
 let livingFacing = 1;
-let lightSwitchReached = false;
 
 const topPorts = [[306, 117], [410, 118], [518, 117]];
 const bottomPorts = [[308, 243], [413, 246], [516, 246]];
@@ -408,12 +400,13 @@ wireConfirm.addEventListener("click", async () => {
     return;
   }
   const nextAsset = resultAssets.get(resultIndex) ?? (remainingRooms.at(-1) ?? 7);
-  const nextImage = resultArt[nextAsset];
+  const finalChoice = nextAsset === 7;
+  const nextImage = finalChoice ? lightOnArt : resultArt[nextAsset];
   const layered = layeredRooms[nextAsset];
-  const showInfo = Boolean(layered.preview && firstChoice);
+  const showInfo = Boolean(layered?.preview && firstChoice);
   wireConfirm.disabled = true;
   try {
-    if (layered.preview && !showInfo) {
+    if (layered?.preview && !showInfo) {
       nextImage.src = layered.preview;
       nextImage.alt = `${layered.name}. Bewege die Figur mit den Pfeiltasten. Die Tür ist links.`;
     }
@@ -425,11 +418,10 @@ wireConfirm.addEventListener("click", async () => {
   } finally {
     wireConfirm.disabled = false;
   }
-  if (layered.preview && !resultAssets.has(resultIndex)) remainingRooms.pop();
+  if (!finalChoice && !resultAssets.has(resultIndex)) remainingRooms.pop();
   resultAssets.set(resultIndex, nextAsset);
   if (showInfo) firstChoice = false;
   resultAsset = nextAsset;
-  lightSwitchReached = false;
   lightOnArt.hidden = true;
   for (const [asset, image] of Object.entries(resultArt)) {
     image.hidden = Number(asset) !== resultAsset;
@@ -438,6 +430,10 @@ wireConfirm.addEventListener("click", async () => {
   wireOk.hidden = !showInfo;
   wireResult.hidden = false;
   setRoomAudio(resultAsset);
+  if (finalChoice) {
+    showLightOn();
+    return;
+  }
   const reaction = roomReactions[resultAsset];
   if (reaction) roomReactionTimer = setTimeout(() => playEffect(reaction), 2_500);
   wireResult.focus();
@@ -469,9 +465,7 @@ async function activateResultRoom() {
     await Promise.all([livingBackground.decode(), livingResting.decode()]);
     livingStage.dataset.room = resultAsset;
     const bedroom = resultAsset === 8;
-    let destination = "Die Tür ist links.";
-    if (resultAsset === 7) destination = "Der Lichtschalter ist rechts.";
-    if (bedroom) destination = "Die Tür zum Keller ist rechts.";
+    const destination = bedroom ? "Die Tür zum Keller ist rechts." : "Die Tür ist links.";
     livingStage.setAttribute("aria-label", `${layered.name}. Bewege dich mit den Pfeiltasten. ${destination}`);
     Object.assign(livingPosition, layered.origin);
     livingFacing = layered.facing ?? 1;
@@ -510,22 +504,16 @@ function openWiring() {
   portButtons[0].focus();
 }
 
-async function showLightOn() {
-  lightSwitchReached = true;
+function showLightOn() {
   keys.clear();
   playEffect(lightSwitchSound);
-  try {
-    await lightOnArt.decode();
-    livingStage.hidden = true;
-    lightOnArt.hidden = false;
-    musicActive = false;
-    backgroundMusic.pause();
-    if (lightSwitchSound.paused || lightSwitchSound.ended) playEffect(endingSound);
-    wireResult.focus();
-    setTimeout(showEnding, 3_000);
-  } catch (error) {
-    console.error("Das Bild mit eingeschaltetem Licht konnte nicht geladen werden.", error);
-  }
+  livingStage.hidden = true;
+  lightOnArt.hidden = false;
+  musicActive = false;
+  backgroundMusic.pause();
+  if (lightSwitchSound.paused || lightSwitchSound.ended) playEffect(endingSound);
+  wireResult.focus();
+  setTimeout(showEnding, 3_000);
 }
 
 lightSwitchSound.addEventListener("ended", () => {
@@ -563,19 +551,18 @@ replay.addEventListener("click", () => {
 
 function drawLivingRoom(dx, dy, speed) {
   const layered = layeredRooms[resultAsset];
-  const switchRoom = resultAsset === 7;
   const bedroom = resultAsset === 8;
   const minY = layered.origin.y - (resultAsset === 4 ? 0 : 19);
-  const maxY = resultAsset === 4 ? 510 : switchRoom ? 492 : 490;
-  const leftEdges = { 3: 130, 5: 164, 7: 88, 8: 90 };
+  const maxY = resultAsset === 4 ? 510 : 490;
+  const leftEdges = { 3: 130, 5: 164, 8: 90 };
   const minX = leftEdges[resultAsset] ?? 178;
-  const maxX = switchRoom ? 418 : bedroom ? 675 : 700;
+  const maxX = bedroom ? 675 : 700;
   const previousX = livingPosition.x;
   livingPosition.x = Math.max(minX, Math.min(maxX, livingPosition.x + dx * speed));
   livingPosition.y = Math.max(minY, Math.min(maxY, livingPosition.y + dy * speed));
   if (dx) livingFacing = dx;
 
-  const atDoor = bedroom ? livingPosition.x === maxX : !switchRoom && livingPosition.x === minX;
+  const atDoor = bedroom ? livingPosition.x === maxX : livingPosition.x === minX;
   if (atDoor) {
     livingStage.hidden = true;
     wireResult.hidden = true;
@@ -586,7 +573,6 @@ function drawLivingRoom(dx, dy, speed) {
 
   updateFootsteps(livingPosition.x !== previousX);
   drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496, layered.facing);
-  if (switchRoom && livingPosition.x === maxX && !lightSwitchReached) showLightOn();
 }
 
 function drawRoomCharacter(resting, character, position, origin, facing, width, height, initialFacing = 1) {
