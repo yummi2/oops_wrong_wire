@@ -28,7 +28,7 @@ const soundEffects = [
   lightSwitchSound, screamSound, endingSound, laughSound, ...Object.values(roomSounds),
   ...Object.values(roomReactions),
 ];
-const normalMusicVolume = 0.35;
+const normalMusicVolume = 0.30;
 backgroundMusic.volume = normalMusicVolume;
 buttonSound.volume = 0.5;
 endingSound.volume = 0.55;
