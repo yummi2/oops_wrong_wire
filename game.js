@@ -29,7 +29,6 @@ const soundEffects = [
   ...Object.values(roomReactions),
 ];
 const normalMusicVolume = 0.35;
-const roomMusicVolume = 0.14;
 backgroundMusic.volume = normalMusicVolume;
 buttonSound.volume = 0.5;
 endingSound.volume = 0.55;
@@ -115,11 +114,7 @@ let activeRoomSound;
 let roomReactionTimer;
 
 function canPlayBackgroundMusic() {
-  return musicActive && shock.hidden && !roomReplacesBackgroundMusic() && !backgroundMusic.muted;
-}
-
-function roomReplacesBackgroundMusic() {
-  return activeRoomSound === roomSounds[3] || activeRoomSound === roomSounds[6];
+  return musicActive && shock.hidden && !activeRoomSound && !backgroundMusic.muted;
 }
 
 function playBackgroundMusic() {
@@ -160,8 +155,7 @@ function playRoomSound() {
 function setRoomAudio(asset) {
   activeRoomSound?.pause();
   activeRoomSound = roomSounds[asset];
-  backgroundMusic.volume = activeRoomSound ? roomMusicVolume : normalMusicVolume;
-  if (roomReplacesBackgroundMusic()) backgroundMusic.pause();
+  if (activeRoomSound) backgroundMusic.pause();
   else playBackgroundMusic();
   playRoomSound();
 }
@@ -434,6 +428,7 @@ wireConfirm.addEventListener("click", async () => {
     showLightOn();
     return;
   }
+  playDoorTransition();
   const reaction = roomReactions[resultAsset];
   if (reaction) roomReactionTimer = setTimeout(() => playEffect(reaction), 2_500);
   wireResult.focus();
@@ -479,7 +474,6 @@ async function activateResultRoom() {
     wireOk.hidden = true;
     livingStage.hidden = false;
     livingStage.focus();
-    if (!bedroom) playDoorTransition();
     return true;
   } catch (error) {
     console.error("Das Bewegungsbild konnte nicht geladen werden.", error);
@@ -513,7 +507,7 @@ function showLightOn() {
   backgroundMusic.pause();
   if (lightSwitchSound.paused || lightSwitchSound.ended) playEffect(endingSound);
   wireResult.focus();
-  setTimeout(showEnding, 3_000);
+  setTimeout(showEnding, 4_000);
 }
 
 lightSwitchSound.addEventListener("ended", () => {
