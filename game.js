@@ -49,7 +49,6 @@ const wireBoard = document.querySelector("#wire-board");
 const wireConfirm = document.querySelector("#wire-confirm");
 const startingCombination = document.querySelector("#starting-combination");
 const startingArt = document.querySelector("#starting-art");
-const startingOk = document.querySelector("#starting-ok");
 const shock = document.querySelector("#shock");
 const shockArt = document.querySelector("#shock-art");
 const wireResult = document.querySelector("#wire-result");
@@ -336,20 +335,19 @@ async function showStartingCombination() {
     await startingArt.decode();
     wiring.hidden = true;
     startingCombination.hidden = false;
-    startingOk.focus();
+    startingCombination.focus();
+    setTimeout(() => {
+      startingCombination.hidden = true;
+      wireConfirm.disabled = false;
+      wiring.hidden = false;
+      combinationButtons[0].focus();
+    }, 3_000);
   } catch (error) {
     wireConfirm.disabled = false;
     combinationButtons[0].focus();
     console.error("Das Bild zur Startkombination konnte nicht geladen werden.", error);
   }
 }
-
-startingOk.addEventListener("click", () => {
-  startingCombination.hidden = true;
-  wireConfirm.disabled = false;
-  wiring.hidden = false;
-  combinationButtons[0].focus();
-});
 
 function drawConnections() {
   const activeCombination = combinations.findIndex((combination) =>
