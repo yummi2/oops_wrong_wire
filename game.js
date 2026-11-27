@@ -219,8 +219,8 @@ const bottomPorts = [[308, 243], [413, 246], [516, 246]];
 const wireColors = ["#ad3439", "#265baa", "#21764f"];
 const combinations = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 const resultAssets = new Map();
-let remainingRooms = shuffle([3, 4, 5, 6]);
-let connections = [...combinations[0]];
+let remainingResults = shuffle([0, 3, 4, 5, 6]);
+let connections = topPorts.map(() => null);
 let selectedPort = null;
 let manualWiring = false;
 
@@ -313,13 +313,8 @@ async function showShock() {
 
 const combinationButtons = combinations.map((combination, index) => {
   const point = [[314, 330], [431, 329], [542, 329], [315, 387], [430, 387], [542, 386]][index];
-  const label = index === 0 ? "1, Ausgangslage" : `Kombination ${index + 1}`;
-  const button = boardButton(label, point, 108, 34, () => {
+  const button = boardButton(`Kombination ${index + 1}`, point, 108, 34, () => {
     if (wireConfirm.disabled || wiring.hidden) return;
-    if (index === 0) {
-      showStartingCombination();
-      return;
-    }
     manualWiring = false;
     connections = [...combination];
     selectedPort = null;
@@ -329,24 +324,17 @@ const combinationButtons = combinations.map((combination, index) => {
   return button;
 });
 
-async function showStartingCombination() {
+function showStartingCombination(resultIndex) {
   wireConfirm.disabled = true;
-  try {
-    await startingArt.decode();
-    wiring.hidden = true;
-    startingCombination.hidden = false;
-    startingCombination.focus();
-    setTimeout(() => {
-      startingCombination.hidden = true;
-      wireConfirm.disabled = false;
-      wiring.hidden = false;
-      combinationButtons[0].focus();
-    }, 3_000);
-  } catch (error) {
+  wiring.hidden = true;
+  startingCombination.hidden = false;
+  startingCombination.focus();
+  setTimeout(() => {
+    startingCombination.hidden = true;
     wireConfirm.disabled = false;
-    combinationButtons[0].focus();
-    console.error("Das Bild zur Startkombination konnte nicht geladen werden.", error);
-  }
+    wiring.hidden = false;
+    combinationButtons[resultIndex].focus();
+  }, 3_000);
 }
 
 function drawConnections() {
@@ -354,7 +342,7 @@ function drawConnections() {
     combination.every((target, index) => target === connections[index]),
   );
   combinationButtons.forEach((button, index) => {
-    if (index !== 0) button.setAttribute("aria-pressed", String(index === activeCombination));
+    button.setAttribute("aria-pressed", String(index === activeCombination));
   });
   wireView.clearRect(0, 0, 800, 496);
   wireView.lineCap = "round";
@@ -387,13 +375,9 @@ wireConfirm.addEventListener("click", async () => {
     combination.every((target, index) => target === connections[index]),
   );
   if (resultIndex === -1) return;
-  if (resultIndex === 0) {
-    showStartingCombination();
-    return;
-  }
-  const nextAsset = resultAssets.get(resultIndex) ?? (remainingRooms.at(-1) ?? 7);
+  const nextAsset = resultAssets.get(resultIndex) ?? (remainingResults.at(-1) ?? 7);
   const finalChoice = nextAsset === 7;
-  const nextImage = finalChoice ? lightOnArt : resultArt[nextAsset];
+  const nextImage = resultArt[nextAsset] ?? (finalChoice ? lightOnArt : startingArt);
   const layered = layeredRooms[nextAsset];
   const showInfo = Boolean(layered?.preview && firstChoice);
   wireConfirm.disabled = true;
@@ -410,8 +394,12 @@ wireConfirm.addEventListener("click", async () => {
   } finally {
     wireConfirm.disabled = false;
   }
-  if (!finalChoice && !resultAssets.has(resultIndex)) remainingRooms.pop();
+  if (!finalChoice && !resultAssets.has(resultIndex)) remainingResults.pop();
   resultAssets.set(resultIndex, nextAsset);
+  if (nextAsset === 0) {
+    showStartingCombination(resultIndex);
+    return;
+  }
   if (showInfo) firstChoice = false;
   resultAsset = nextAsset;
   lightOnArt.hidden = true;
@@ -534,8 +522,8 @@ replay.addEventListener("click", () => {
   musicActive = true;
   playBackgroundMusic();
   resultAssets.clear();
-  remainingRooms = shuffle([3, 4, 5, 6]);
-  connections = [...combinations[0]];
+  remainingResults = shuffle([0, 3, 4, 5, 6]);
+  connections = topPorts.map(() => null);
   manualWiring = false;
   selectedPort = null;
   returnToCellar();
