@@ -52,10 +52,10 @@ body {
 .cover img { display: block; width: 100%; height: auto; }
 #start {
   position: absolute;
-  left: 88%;
-  top: 89%;
-  width: 12%;
-  height: 11%;
+  left: 44.5%;
+  top: 62.5%;
+  width: 9%;
+  height: 8%;
   border: 0;
   background: transparent;
   color: transparent;
@@ -73,6 +73,10 @@ body {
 #living-character {
   width: 25.125%;
   height: 70.36%;
+}
+#living-stage[data-room="3"] #living-character {
+  width: 22.5%;
+  height: 66%;
 }
 #living-stage[data-room="4"] #living-character {
   width: 24.5%;
