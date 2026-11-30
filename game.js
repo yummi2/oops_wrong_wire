@@ -28,6 +28,7 @@ const soundEffects = [
   lightSwitchSound, screamSound, endingSound, laughSound, ...Object.values(roomSounds),
   ...Object.values(roomReactions),
 ];
+for (const sound of soundEffects) sound.muted = backgroundMusic.muted;
 const normalMusicVolume = 0.30;
 backgroundMusic.volume = normalMusicVolume;
 buttonSound.volume = 0.5;
@@ -38,6 +39,8 @@ const soundToggle = document.querySelector("#sound-toggle");
 const intro = document.querySelector("#intro");
 const menu = document.querySelector("#menu");
 const start = document.querySelector("#start");
+const bedroomIntro = document.querySelector("#bedroom-intro");
+const bedroomInstructions = document.querySelector("#bedroom-instructions");
 const play = document.querySelector("#play");
 const room = document.querySelector("#room");
 const cellarBackground = document.querySelector("#cellar-background");
@@ -611,6 +614,14 @@ window.addEventListener("blur", () => keys.clear());
 start.addEventListener("click", async () => {
   start.disabled = true;
   try {
+    if (bedroomInstructions.hidden) {
+      await bedroomInstructions.decode();
+      bedroomIntro.hidden = true;
+      bedroomInstructions.hidden = false;
+      start.disabled = false;
+      start.focus();
+      return;
+    }
     await Promise.all([cellarBackground.decode(), cellarResting.decode(), cellarSprite.decode()]);
   } catch (error) {
     console.error("Die Kellerbilder konnten nicht geladen werden.", error);

@@ -8,7 +8,7 @@
   <script src="game.js" defer></script>
 </head>
 <body>
-  <audio id="background-music" src="sounds/background.wav" preload="auto" autoplay loop></audio>
+  <audio id="background-music" src="sounds/background.wav" preload="auto" muted loop></audio>
   <audio id="button-sound" src="sounds/button.wav" preload="auto"></audio>
   <audio id="cable-sound" src="sounds/electro_kabel1.wav" preload="auto"></audio>
   <audio id="footstep-sound" src="sounds/schritte.wav" preload="auto" loop></audio>
@@ -29,8 +29,8 @@
   <main class="cabinet">
     <header class="top">
       <span class="brand"><span class="brand-bolt" aria-hidden="true"></span> OOPS! WRONG WIRE</span>
-      <button id="sound-toggle" type="button" aria-label="Ton stummschalten" aria-pressed="false">
-        <span aria-hidden="true">🔊</span>
+      <button id="sound-toggle" type="button" aria-label="Ton stummschalten" aria-pressed="true">
+        <span aria-hidden="true">🔇</span>
       </button>
     </header>
     <section id="intro" class="intro" aria-label="Oops! Wrong Wire">
@@ -42,7 +42,8 @@
       </div>
     </section>
     <section id="menu" class="cover" aria-label="Startbildschirm" hidden>
-      <img src="assets/Schlafzimmer/Schlafzimmer_licht_off_1.png" alt="Die Schlafzimmerlampe funktioniert nicht. Finde die richtige Kabelkombination, um sie einzuschalten.">
+      <img id="bedroom-intro" src="assets/Schlafzimmer/Schlafzimmer_licht_off_1.png" alt="Die Schlafzimmerlampe funktioniert nicht. Finde die richtige Kabelkombination, um sie einzuschalten.">
+      <img id="bedroom-instructions" src="assets/Schlafzimmer/Schlafzimmer_licht_off_2.png" alt="Im Keller findest du den Kabelkasten. Finde die richtige Kabelkombination, um die Lampe zu reparieren." hidden>
       <button id="start" type="button">Start</button>
     </section>
     <section id="play" class="cover" aria-label="Labor" hidden>
