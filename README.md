@@ -4,9 +4,9 @@ Die Key-Art-Sequenz für das Browserspiel Oops! Wrong Wire.
 
 ## Ansehen
 
-Öffne `index.html` im Browser. Die ersten drei Key Arts erscheinen je zwei Sekunden, das vierte eine Sekunde. Danach erscheint der Startbildschirm im Schlafzimmer. Klicke auf **Start** und geh mit den Pfeiltasten zur Tür rechts. Im Keller findest du den Kabelkasten. Wähle eine nummerierte Kombination oder verdrahte die Kreise selbst. Ein Kabel muss einen oberen mit einem unteren Kreis verbinden. Bei einer Verbindung in derselben Reihe oder einer Kette aus drei Kreisen erscheint drei Sekunden lang das Stromschlagbild. Anschließend kehrst du zum Kabelkasten zurück. Mit drei gültigen Verbindungen kannst du die Kombination bestätigen.
+Öffne `index.html` im Browser. Die ersten drei Key Arts erscheinen je zwei Sekunden, das vierte eine Sekunde. Danach erscheint der Startbildschirm im Schlafzimmer. Klicke auf **Start** und geh mit den Pfeiltasten zum Kabelkasten. Verbinde dort jeweils einen oberen mit einem unteren Kreis. Bei einer Verbindung in derselben Reihe oder einer Kette aus drei Kreisen erscheint drei Sekunden lang das Stromschlagbild. Anschließend kehrst du zum Kabelkasten zurück. Mit drei gültigen Verbindungen kannst du die Kombination bestätigen.
 
-Die vier normalen Räume und die Ausgangslage werden beim Bestätigen der Kombinationen 1 bis 6 zufällig und ohne Wiederholung vergeben. Das erste Zimmer zeigt ein Infobild. Die letzte ungetestete Kombination schaltet das Licht im Schlafzimmer ein und führt zum Endbild.
+Die vier normalen Räume und die Ausgangslage werden beim Bestätigen neuer Kombinationen zufällig und ohne Wiederholung vergeben. Jeder Raum hat einen Kabelkasten. Das erste Zimmer zeigt ein Infobild. Die letzte ungetestete Kombination schaltet das Licht im Schlafzimmer ein und führt zum Endbild.
 
 ## Entwicklung
 
