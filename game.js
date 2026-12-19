@@ -52,13 +52,12 @@ const walkFrames = ["2_shirt", "1", "4_ueberarbeitet", "3_shirt"].map((frameNumb
 const wiring = document.querySelector("#wiring");
 const wireBoard = document.querySelector("#wire-board");
 const wireConfirm = document.querySelector("#wire-confirm");
-const startingCombination = document.querySelector("#starting-combination");
-const startingArt = document.querySelector("#starting-art");
 const shock = document.querySelector("#shock");
 const shockArt = document.querySelector("#shock-art");
 const wireResult = document.querySelector("#wire-result");
 const wireOk = document.querySelector("#wire-ok");
 const resultArt = {
+  0: document.querySelector("#result-art-0"),
   3: document.querySelector("#result-art-3"),
   4: document.querySelector("#result-art-4"),
   5: document.querySelector("#result-art-5"),
@@ -70,8 +69,17 @@ const endArt = document.querySelector("#end-art");
 const replay = document.querySelector("#replay");
 const livingStage = document.querySelector("#living-stage");
 const livingBackground = document.querySelector("#living-background");
+const cellarEntryArt = document.querySelector("#cellar-entry-art");
 const livingCharacter = document.querySelector("#living-character");
 const layeredRooms = {
+  0: {
+    name: "Keller",
+    preview: "assets/Keller/kombi_1_ohne_info.png",
+    background: "assets/Keller/Keller_ohne_figur.png",
+    origin: { x: 230, y: 432 },
+    boxX: 365,
+    shock: "assets/Keller/stromschlag_kelller.png",
+  },
   3: {
     name: "Büro",
     preview: "assets/Bürozimmer/Bürozimmer_mit_figur.png",
@@ -313,20 +321,6 @@ async function showShock() {
   }
 }
 
-function showStartingCombination() {
-  wireConfirm.disabled = true;
-  wiring.hidden = true;
-  startingCombination.hidden = false;
-  startingCombination.focus();
-  setTimeout(() => {
-    startingCombination.hidden = true;
-    wireConfirm.disabled = false;
-    connections = topPorts.map(() => null);
-    selectedPort = null;
-    openWiring();
-  }, 3_000);
-}
-
 function drawConnections() {
   const activeCombination = combinations.findIndex((combination) =>
     combination.every((target, index) => target === connections[index]),
@@ -364,7 +358,7 @@ wireConfirm.addEventListener("click", async () => {
   if (resultIndex === -1) return;
   const nextAsset = resultAssets.get(resultIndex) ?? (remainingResults.at(-1) ?? 7);
   const finalChoice = nextAsset === 7;
-  const nextImage = resultArt[nextAsset] ?? (finalChoice ? lightOnArt : startingArt);
+  const nextImage = finalChoice ? lightOnArt : resultArt[nextAsset];
   const layered = layeredRooms[nextAsset];
   const showInfo = Boolean(layered?.preview && firstChoice);
   wireConfirm.disabled = true;
@@ -383,10 +377,6 @@ wireConfirm.addEventListener("click", async () => {
   }
   if (!finalChoice && !resultAssets.has(resultIndex)) remainingResults.pop();
   resultAssets.set(resultIndex, nextAsset);
-  if (nextAsset === 0) {
-    showStartingCombination();
-    return;
-  }
   if (showInfo) firstChoice = false;
   resultAsset = nextAsset;
   lightOnArt.hidden = true;
@@ -427,14 +417,22 @@ async function activateResultRoom() {
   wireOk.disabled = true;
   try {
     const layered = layeredRooms[resultAsset];
+    const cellar = resultAsset === 0;
     livingBackground.src = layered.background;
-    await livingBackground.decode();
+    const images = cellar ? [livingBackground, cellarEntryArt] : [livingBackground];
+    await Promise.all(images.map((image) => image.decode()));
     livingStage.dataset.room = resultAsset;
     const bedroom = resultAsset === 8;
     livingStage.setAttribute("aria-label", `${layered.name}. Bewege dich mit den Pfeiltasten zum Kabelkasten.`);
     Object.assign(livingPosition, layered.origin);
     livingFacing = layered.facing ?? 1;
-    drawRoomCharacter(livingCharacter, livingPosition, livingFacing, 800, 496);
+    cellarEntryArt.hidden = !cellar;
+    if (cellar) {
+      keys.clear();
+      livingCharacter.hidden = true;
+    } else {
+      drawRoomCharacter(livingCharacter, livingPosition, livingFacing, 800, 496);
+    }
     if (bedroom) {
       menu.hidden = true;
       wireResult.hidden = false;
@@ -530,11 +528,16 @@ function drawLivingRoom(dx, dy, speed, time) {
   const minY = layered.origin.y - 19;
   const maxY = Math.min(490, layered.origin.y + 16);
   const previousX = livingPosition.x;
+  const previousY = livingPosition.y;
   livingPosition.x = Math.max(73, Math.min(730, livingPosition.x + dx * speed));
   livingPosition.y = Math.max(minY, Math.min(maxY, livingPosition.y + dy * speed));
   if (dx) livingFacing = dx;
 
   const walking = livingPosition.x !== previousX;
+  if (!cellarEntryArt.hidden) {
+    if (!walking && livingPosition.y === previousY) return;
+    cellarEntryArt.hidden = true;
+  }
   if (walking && Math.abs(livingPosition.x - layered.boxX) <= 12) {
     enterWiring(resultAsset);
     return;

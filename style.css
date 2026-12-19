@@ -72,6 +72,7 @@ body {
 #start:focus-visible { outline: 3px solid #6333ad; outline-offset: -4px; border-radius: 10px; }
 #room { display: block; width: 100%; height: auto; }
 #room, #living-stage { position: relative; }
+#cellar-entry-art { position: absolute; inset: 0; pointer-events: none; }
 .room-character {
   position: absolute;
   pointer-events: none;
@@ -146,6 +147,7 @@ body {
 .wire-hit:focus-visible, .wire-hit[aria-pressed="true"] { outline: 3px solid #6333ad; outline-offset: 2px; }
 #wire-confirm { --x: 68%; --y: 90.5%; --w: 14%; --h: 7%; }
 #wire-ok { --x: 6%; --y: 93%; --w: 8%; --h: 10%; }
+#wire-result[data-room="0"] #wire-ok { --x: 94.6%; --y: 92.4%; }
 #wire-result[data-room="3"] #wire-ok { --x: 7.3%; --y: 89.6%; }
 #wire-result[data-room="6"] #wire-ok { --x: 90.5%; --y: 92.5%; }
 #replay { --x: 64.2%; --y: 73%; --w: 22.25%; --h: 7%; border-radius: 8px; }
