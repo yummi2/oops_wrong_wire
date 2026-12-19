@@ -42,9 +42,9 @@ const bedroomInstructions = document.querySelector("#bedroom-instructions");
 const play = document.querySelector("#play");
 const room = document.querySelector("#room");
 const cellarBackground = document.querySelector("#cellar-background");
-const cellarResting = document.querySelector("#cellar-resting");
 const cellarCharacter = document.querySelector("#cellar-character");
-const walkFrames = [1, 3].map((frameNumber) => {
+const walkFrameDuration = 1_000 / 8;
+const walkFrames = ["2_shirt", "1", "4_ueberarbeitet", "3_shirt"].map((frameNumber) => {
   const image = new Image();
   image.src = `assets/figur_bewegt_${frameNumber}.png`;
   return image;
@@ -70,14 +70,12 @@ const endArt = document.querySelector("#end-art");
 const replay = document.querySelector("#replay");
 const livingStage = document.querySelector("#living-stage");
 const livingBackground = document.querySelector("#living-background");
-const livingResting = document.querySelector("#living-resting");
 const livingCharacter = document.querySelector("#living-character");
 const layeredRooms = {
   3: {
     name: "Büro",
     preview: "assets/Bürozimmer/Bürozimmer_mit_figur.png",
     background: "assets/Bürozimmer/Bürozimmer_ohne.png",
-    resting: "assets/Bürozimmer/Bürozimmer_mit_figur.png",
     origin: { x: 730, y: 467 },
     facing: -1,
     boxX: 207,
@@ -87,7 +85,6 @@ const layeredRooms = {
     name: "Küche",
     preview: "assets/Küche/Küche_1.png",
     background: "assets/Küche/küche_ohne_figur.png",
-    resting: "assets/Küche/küche_mit_figur.png",
     origin: { x: 713, y: 456 },
     facing: -1,
     boxX: 115,
@@ -97,7 +94,6 @@ const layeredRooms = {
     name: "Badezimmer",
     preview: "assets/Badezimmer/Badezimmer1.png",
     background: "assets/Badezimmer/Badezimmer_ohne_figur.png",
-    resting: "assets/Badezimmer/Badezimmer_mit_figur.png",
     origin: { x: 730, y: 480 },
     facing: -1,
     boxX: 191,
@@ -107,7 +103,6 @@ const layeredRooms = {
     name: "Wohnzimmer",
     preview: "assets/Wohnzimmer/tv/tv_on1.png",
     background: "assets/Wohnzimmer/tv/tv_on_ohne_figur.png",
-    resting: "assets/Wohnzimmer/tv/tv_on_mit_figur.png",
     origin: { x: 73, y: 438 },
     boxX: 680,
     shock: "assets/Wohnzimmer/tv/stromschlag_tv.png",
@@ -115,7 +110,6 @@ const layeredRooms = {
   8: {
     name: "Schlafzimmer",
     background: "assets/Schlafzimmer/Schlafzimmer_licht_off_ohne_figur.png",
-    resting: "assets/Schlafzimmer/Schlafzimmer_licht_off_mit_figur.png",
     origin: { x: 89, y: 456 },
     boxX: 700,
     shock: "assets/Schlafzimmer/stromschlag_schlafzimmer.png",
@@ -126,6 +120,7 @@ const wireView = document.querySelector("#wire-lines").getContext("2d");
 let current = 0;
 let musicActive = true;
 let footstepsActive = false;
+let walkStartedAt;
 let activeRoomSound;
 let roomReactionTimer;
 
@@ -433,14 +428,13 @@ async function activateResultRoom() {
   try {
     const layered = layeredRooms[resultAsset];
     livingBackground.src = layered.background;
-    livingResting.src = layered.resting;
-    await Promise.all([livingBackground.decode(), livingResting.decode()]);
+    await livingBackground.decode();
     livingStage.dataset.room = resultAsset;
     const bedroom = resultAsset === 8;
     livingStage.setAttribute("aria-label", `${layered.name}. Bewege dich mit den Pfeiltasten zum Kabelkasten.`);
     Object.assign(livingPosition, layered.origin);
     livingFacing = layered.facing ?? 1;
-    drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496, livingFacing);
+    drawRoomCharacter(livingCharacter, livingPosition, livingFacing, 800, 496);
     if (bedroom) {
       menu.hidden = true;
       wireResult.hidden = false;
@@ -547,20 +541,23 @@ function drawLivingRoom(dx, dy, speed, time) {
   }
 
   updateFootsteps(walking);
-  drawRoomCharacter(livingResting, livingCharacter, livingPosition, layered.origin, livingFacing, 800, 496, layered.facing, walking ? time : undefined);
+  drawRoomCharacter(livingCharacter, livingPosition, livingFacing, 800, 496, walking ? time : undefined);
 }
 
-function drawRoomCharacter(resting, character, position, origin, facing, width, height, initialFacing = 1, walkTime) {
-  const atStart = position.x === origin.x && position.y === origin.y && facing === initialFacing;
-  resting.hidden = !atStart;
-  character.hidden = atStart;
-  if (atStart) return;
+function drawRoomCharacter(character, position, facing, width, height, walkTime) {
+  const walking = walkTime !== undefined;
+  if (!walking) walkStartedAt = undefined;
+  character.hidden = false;
   character.style.left = `${position.x / width * 100}%`;
   character.style.top = `${position.y / height * 100}%`;
   character.style.setProperty("--facing", facing);
-  if (walkTime !== undefined) {
-    const sprite = character.querySelector("img");
-    const frame = walkFrames[Math.floor(walkTime / 110) % walkFrames.length];
+  const sprite = character.querySelector("img");
+  sprite.hidden = !walking;
+  character.querySelector(".max-standing").hidden = walking;
+  if (walking) {
+    walkStartedAt ??= walkTime;
+    const frameIndex = Math.floor((walkTime - walkStartedAt) / walkFrameDuration) % walkFrames.length;
+    const frame = walkFrames[frameIndex];
     if (sprite.src !== frame.src) sprite.src = frame.src;
   }
 }
@@ -589,7 +586,7 @@ function animate() {
     const walking = position.x !== previousX;
     updateFootsteps(walking);
 
-    drawRoomCharacter(cellarResting, cellarCharacter, position, origin, facing, 640, 397, 1, walking ? time : undefined);
+    drawRoomCharacter(cellarCharacter, position, facing, 640, 397, walking ? time : undefined);
 
     if (walking && Math.abs(position.x - 292) <= 12) enterWiring();
   }
@@ -618,7 +615,7 @@ start.addEventListener("click", async () => {
       start.focus();
       return;
     }
-    await Promise.all([cellarBackground, cellarResting, ...walkFrames].map((image) => image.decode()));
+    await Promise.all([cellarBackground, ...walkFrames].map((image) => image.decode()));
   } catch (error) {
     console.error("Die Kellerbilder konnten nicht geladen werden.", error);
     start.disabled = false;

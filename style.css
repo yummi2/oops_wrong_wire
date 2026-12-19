@@ -72,19 +72,13 @@ body {
 #start:focus-visible { outline: 3px solid #6333ad; outline-offset: -4px; border-radius: 10px; }
 #room { display: block; width: 100%; height: auto; }
 #room, #living-stage { position: relative; }
-#cellar-resting, #living-resting, .room-character { position: absolute; pointer-events: none; }
-#cellar-resting, #living-resting { inset: 0; }
-#cellar-character {
-  width: 22.81%;
-  height: 63.48%;
-}
-#living-character {
-  width: 20%;
-  height: 57%;
-}
 .room-character {
-  transform-origin: 49.3% var(--anchor-y, 98.4%);
-  transform: translate(-49.3%, calc(-1 * var(--anchor-y, 98.4%))) scaleX(var(--facing, 1));
+  position: absolute;
+  pointer-events: none;
+  width: 22%;
+  height: 62%;
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) scaleX(var(--facing, 1));
 }
 .room-character img {
   position: absolute;
@@ -92,9 +86,45 @@ body {
   width: 100%;
   height: auto;
   transform-origin: center bottom;
+  transform: translate(10.3%, 3.8%);
 }
-.room-character img[src$="figur_bewegt_3.png"] {
-  transform: translate(1.5%, 5.9%) scale(1.085);
+.room-character img[src$="figur_bewegt_2_shirt.png"] {
+  transform: translate(5%, 7%) scale(1.054);
+}
+.room-character img[src$="figur_bewegt_3_shirt.png"] {
+  transform: translate(5%, 10%) scale(1.085);
+}
+.room-character img[src$="figur_bewegt_4_ueberarbeitet.png"] {
+  transform: translate(4.1%, 8.25%) scale(1.085);
+}
+.max-standing {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 57%;
+  aspect-ratio: 108 / 297;
+  transform: translate(-50%, 2.4%);
+  background: url("assets/Schlafzimmer/Schlafzimmer_licht_off_mit_figur.png") 3.76% 84.42% / 740.74% 167.0% no-repeat;
+  clip-path: polygon(
+    9.3% 10.1%, 20.4% 6.7%, 21.3% 4.4%, 23.1% 8.1%, 35.2% 4%, 49.1% 2.7%,
+    52.8% 3.4%, 46.3% 5.7%, 63.9% 3.4%, 67.6% 4.7%, 63.9% 7.1%, 75% 7.4%,
+    82.4% 9.8%, 76.9% 10.8%, 81.5% 13.1%, 79.6% 16.5%, 76.9% 15.2%, 79.6% 21.5%,
+    78.7% 24.2%, 72.2% 26.9%, 63.9% 28.6%, 63.9% 32.3%, 71.3% 33.7%, 75.9% 36.4%,
+    79.6% 40.7%, 77.8% 46.5%, 81.5% 49.2%, 78.7% 53.9%, 79.6% 57.6%, 76.9% 65.7%,
+    76.9% 74.4%, 77.8% 79.1%, 75% 81.5%, 78.7% 83.2%, 75% 86.9%, 69.4% 87.5%,
+    71.3% 90.6%, 81.5% 91.2%, 88.9% 92.6%, 95.4% 94.9%, 95.4% 97.3%, 81.5% 97.6%,
+    70.4% 96.6%, 62% 95.3%, 62% 93.6%, 63.9% 90.6%, 62% 87.2%, 57.4% 86.2%,
+    56.5% 83.2%, 59.3% 77.4%, 58.3% 74.7%, 59.3% 67.3%, 54.6% 71.7%, 51.9% 75.1%,
+    49.1% 80.1%, 48.1% 84.8%, 43.5% 86.9%, 40.7% 87.2%, 40.7% 90.9%, 43.5% 92.9%,
+    43.5% 96%, 39.8% 97.6%, 26.9% 98%, 21.3% 97%, 22.2% 94.6%, 25.9% 92.3%,
+    30.6% 89.6%, 31.5% 87.2%, 26.9% 86.2%, 27.8% 83.5%, 28.7% 80.5%, 26.9% 78.1%,
+    32.4% 75.1%, 35.2% 71%, 33.3% 69%, 36.1% 65.7%, 39.8% 64.3%, 42.6% 59.6%,
+    45.4% 55.9%, 39.8% 57.9%, 32.4% 55.9%, 18.5% 52.2%, 20.4% 50.5%, 24.1% 47.8%,
+    25% 43.8%, 22.2% 40.1%, 18.5% 38.4%, 19.4% 36%, 25.9% 34%, 31.5% 32%,
+    45.4% 31.6%, 47.2% 28.6%, 39.8% 27.3%, 32.4% 28.3%, 25.9% 26.9%, 23.1% 24.9%,
+    22.2% 21.5%, 17.6% 22.6%, 13.9% 21.2%, 17.6% 17.8%, 12% 19.2%, 11.1% 17.2%,
+    18.5% 13.5%, 10.2% 13.8%, 8.3% 12.5%
+  );
 }
 #room:focus-visible, #living-stage:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
 #wire-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
