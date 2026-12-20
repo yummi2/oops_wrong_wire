@@ -79,13 +79,13 @@ body {
   width: var(--box-width);
   pointer-events: none;
 }
-#bedroom-intro, #bedroom-instructions, img[id^="result-art-"] {
+#bedroom-intro, #bedroom-instructions, img[id^="result-art-"]:not(#result-art-0),
+#cellar-entry-art {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 #bedroom-intro, #bedroom-instructions { clip-path: inset(25.5% 23.8% 25.5% 29.3%); }
-#result-art-0 { clip-path: inset(75% 0 2% 63%); }
 #result-art-3 { clip-path: inset(72% 61% 5% 3%); }
 #result-art-4, #result-art-5 { clip-path: inset(74% 62% 2% 1.5%); }
 #result-art-6 { clip-path: inset(74% 5% 2% 59%); }
