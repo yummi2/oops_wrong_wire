@@ -72,6 +72,13 @@ body {
 #start:focus-visible { outline: 3px solid #6333ad; outline-offset: -4px; border-radius: 10px; }
 #room { display: block; width: 100%; height: auto; }
 #room, #living-stage { position: relative; }
+.cover img.box-cover {
+  position: absolute;
+  left: var(--box-left);
+  top: var(--box-top);
+  width: var(--box-width);
+  pointer-events: none;
+}
 #bedroom-intro, #bedroom-instructions, img[id^="result-art-"] {
   position: absolute;
   inset: 0;
@@ -98,22 +105,6 @@ body {
 }
 #menu-max,
 #living-stage[data-room="8"] .room-character { filter: brightness(.76); }
-#light-on-art[hidden] ~ .light-on-layer { display: none; }
-#light-on-patch {
-  position: absolute;
-  inset: 0;
-  background: #ffffd7;
-  clip-path: polygon(84.1% 34%, 95.7% 34%, 95.7% 94%, 82.4% 94%, 82.4% 84%, 84.1% 84%);
-  pointer-events: none;
-}
-#light-on-patch::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #2a2520;
-  clip-path: polygon(84.1% 77.3%, 95.7% 80.4%, 95.7% 80.65%, 84.1% 77.55%);
-}
-#light-on-character { left: 88.4%; top: 92.4%; --facing: -1; }
 .room-character img {
   position: absolute;
   bottom: 0;
@@ -124,7 +115,6 @@ body {
 .room-character .max-walking { transform: translate(-3.5%, 7.75%) scale(1.291); }
 .room-character .max-standing { transform: translate(-5.1%, 2.13%) scale(.664); }
 .room-character .max-with-cables { transform: translate(1.6%, 2.31%) scale(.577); }
-.room-character .max-happy { transform: translate(.63%, 1.76%) scale(.549); }
 #room:focus-visible, #living-stage:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
 #wire-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .wire-hit {

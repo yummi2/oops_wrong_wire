@@ -47,6 +47,7 @@ const bedroomInstructions = document.querySelector("#bedroom-instructions");
 const play = document.querySelector("#play");
 const room = document.querySelector("#room");
 const cellarBackground = document.querySelector("#cellar-background");
+const cellarBoxCover = document.querySelector("#cellar-box-cover");
 const cellarCharacter = document.querySelector("#cellar-character");
 const wiring = document.querySelector("#wiring");
 const wireBoard = document.querySelector("#wire-board");
@@ -55,6 +56,7 @@ const shock = document.querySelector("#shock");
 const shockArt = document.querySelector("#shock-art");
 const wireResult = document.querySelector("#wire-result");
 const resultBackground = document.querySelector("#result-background");
+const resultBoxCover = document.querySelector("#result-box-cover");
 const resultCharacter = document.querySelector("#result-character");
 const wireOk = document.querySelector("#wire-ok");
 const resultArt = {
@@ -70,6 +72,7 @@ const endArt = document.querySelector("#end-art");
 const replay = document.querySelector("#replay");
 const livingStage = document.querySelector("#living-stage");
 const livingBackground = document.querySelector("#living-background");
+const livingBoxCover = document.querySelector("#living-box-cover");
 const standingArt = new Image();
 standingArt.src = "assets/max/hä_max.png";
 const walkingArt = new Image();
@@ -81,6 +84,7 @@ const layeredRooms = {
     background: "assets/Keller/Keller_ohne_figur.png",
     origin: { x: 230, y: 432 },
     boxX: 365,
+    boxCover: ["cellar-geschlossen.png", 141, 60, 51],
     shock: "assets/Keller/stromschlag_kelller.png",
   },
   3: {
@@ -89,6 +93,7 @@ const layeredRooms = {
     origin: { x: 730, y: 467 },
     facing: -1,
     boxX: 207,
+    boxCover: ["office-geschlossen.png", 62, 90, 48],
     shock: "assets/Bürozimmer/stromschlag_Bürozimmer.png",
   },
   4: {
@@ -97,6 +102,7 @@ const layeredRooms = {
     origin: { x: 713, y: 456 },
     facing: -1,
     boxX: 115,
+    boxCover: ["kitchen-geschlossen.png", 19, 74, 49],
     shock: "assets/Küche/stromschlag_Küche.png",
   },
   5: {
@@ -105,6 +111,7 @@ const layeredRooms = {
     origin: { x: 730, y: 480 },
     facing: -1,
     boxX: 191,
+    boxCover: ["bath-geschlossen.png", 53, 65, 50],
     shock: "assets/Badezimmer/stromschlag_badezimmer.png",
   },
   6: {
@@ -112,6 +119,7 @@ const layeredRooms = {
     background: "assets/Wohnzimmer/tv/tv_on_ohne_figur.png",
     origin: { x: 73, y: 438 },
     boxX: 680,
+    boxCover: ["tv-geschlossen.png", 269, 73, 50],
     shock: "assets/Wohnzimmer/tv/stromschlag_tv.png",
   },
   8: {
@@ -119,6 +127,8 @@ const layeredRooms = {
     background: "assets/Schlafzimmer/Schlafzimmer_licht_off_ohne_figur.png",
     origin: { x: 89, y: 456 },
     boxX: 700,
+    boxCover: ["bedroom-offen.png", 288, 84, 47],
+    openCover: true,
     shock: "assets/Schlafzimmer/stromschlag_schlafzimmer.png",
   },
 };
@@ -238,6 +248,9 @@ const keys = new Set();
 const arrows = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 let facing = 1;
 let wiringRoom;
+let openingBox = false;
+const boxReachDistance = 12;
+const boxLeadDistance = 80;
 let resultAsset;
 const livingPosition = { x: 0, y: 0 };
 let livingFacing = 1;
@@ -382,7 +395,9 @@ wireConfirm.addEventListener("click", async () => {
     } else {
       resultBackground.src = layered.background;
       resultBackground.alt = layered.name;
-      const images = showInfo ? [resultBackground, resultArt[nextAsset]] : [resultBackground];
+      prepareBoxCover(resultBoxCover, layered);
+      const images = [resultBackground, resultBoxCover];
+      if (showInfo) images.push(resultArt[nextAsset]);
       await Promise.all(images.map((image) => image.decode()));
     }
   } catch (error) {
@@ -401,6 +416,7 @@ wireConfirm.addEventListener("click", async () => {
     image.hidden = !showInfo || Number(asset) !== resultAsset;
   }
   resultBackground.hidden = finalChoice;
+  resultBoxCover.hidden = finalChoice;
   resultCharacter.hidden = finalChoice;
   if (!finalChoice) {
     resultCharacter.dataset.room = nextAsset;
@@ -427,7 +443,8 @@ async function activateResultRoom() {
   try {
     const layered = layeredRooms[resultAsset];
     livingBackground.src = layered.background;
-    await livingBackground.decode();
+    prepareBoxCover(livingBoxCover, layered);
+    await Promise.all([livingBackground.decode(), livingBoxCover.decode()]);
     livingStage.dataset.room = resultAsset;
     const bedroom = resultAsset === 8;
     livingStage.setAttribute("aria-label", `${layered.name}. Bewege dich mit den Pfeiltasten zum Kabelkasten.`);
@@ -441,6 +458,7 @@ async function activateResultRoom() {
       resultArt[resultAsset].hidden = true;
     }
     resultBackground.hidden = true;
+    resultBoxCover.hidden = true;
     resultCharacter.hidden = true;
     wireOk.hidden = true;
     livingStage.hidden = false;
@@ -470,17 +488,39 @@ function openWiring() {
   portButtons[0].focus();
 }
 
+function prepareBoxCover(image, scene) {
+  const [filename, x, y, width] = scene.boxCover;
+  image.src = `assets/Kabelkasten/${filename}`;
+  image.style.setProperty("--box-left", `${x / 360 * 100}%`);
+  image.style.setProperty("--box-top", `${y / 223 * 100}%`);
+  image.style.setProperty("--box-width", `${width / 360 * 100}%`);
+  image.hidden = Boolean(scene.openCover);
+}
+
 function enterWiring(roomAsset) {
+  if (openingBox) return;
+  openingBox = true;
   wiringRoom = roomAsset;
-  livingStage.hidden = true;
-  wireResult.hidden = true;
+  keys.clear();
+  if (roomAsset === undefined) {
+    cellarBoxCover.hidden = true;
+    drawRoomCharacter(cellarCharacter, position, facing, 640, 397);
+  } else {
+    livingBoxCover.hidden = !layeredRooms[roomAsset].openCover;
+    drawRoomCharacter(livingCharacter, livingPosition, livingFacing, 800, 496);
+  }
   clearTimeout(roomReactionTimer);
   roomReactions[roomAsset]?.pause();
   setRoomAudio();
   updateFootsteps(false);
   connections = topPorts.map(() => null);
   selectedPort = null;
-  openWiring();
+  setTimeout(() => {
+    livingStage.hidden = true;
+    wireResult.hidden = true;
+    openingBox = false;
+    openWiring();
+  }, 1_000);
 }
 
 function showLightOn() {
@@ -492,7 +532,7 @@ function showLightOn() {
   backgroundMusic.pause();
   if (lightSwitchSound.paused || lightSwitchSound.ended) playEffect(endingSound);
   wireResult.focus();
-  setTimeout(showEnding, 4_000);
+  setTimeout(showEnding, 5_000);
 }
 
 lightSwitchSound.addEventListener("ended", () => {
@@ -545,9 +585,14 @@ function drawLivingRoom(dx, dy, speed) {
   if (dx) livingFacing = dx;
 
   const walking = livingPosition.x !== previousX;
-  if (walking && Math.abs(livingPosition.x - layered.boxX) <= 12) {
-    enterWiring(resultAsset);
-    return;
+  if (walking) {
+    const distance = Math.abs(livingPosition.x - layered.boxX);
+    const boxOpen = distance <= boxReachDistance + boxLeadDistance;
+    livingBoxCover.hidden = layered.openCover ? !boxOpen : boxOpen;
+    if (distance <= boxReachDistance) {
+      enterWiring(resultAsset);
+      return;
+    }
   }
 
   updateFootsteps(walking);
@@ -573,6 +618,7 @@ function animate() {
     const step = previous === undefined ? 0 : Math.min(time - previous, 40) * 0.12;
     previous = time;
     requestAnimationFrame(frame);
+    if (openingBox) return;
     const dx = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
     const dy = Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"));
     const speed = step / (Math.hypot(dx, dy) || 1);
@@ -593,7 +639,11 @@ function animate() {
 
     drawRoomCharacter(cellarCharacter, position, facing, 640, 397, walking);
 
-    if (walking && Math.abs(position.x - 292) <= 12) enterWiring();
+    if (walking) {
+      const distance = Math.abs(position.x - 292);
+      cellarBoxCover.hidden = distance <= boxReachDistance + boxLeadDistance * 640 / 800;
+      if (distance <= boxReachDistance) enterWiring();
+    }
   }
   requestAnimationFrame(frame);
 }
@@ -620,7 +670,8 @@ start.addEventListener("click", async () => {
       start.focus();
       return;
     }
-    await Promise.all([cellarBackground, standingArt, walkingArt].map((image) => image.decode()));
+    prepareBoxCover(cellarBoxCover, layeredRooms[0]);
+    await Promise.all([cellarBackground, cellarBoxCover, standingArt, walkingArt].map((image) => image.decode()));
   } catch (error) {
     console.error("Die Kellerbilder konnten nicht geladen werden.", error);
     start.disabled = false;
