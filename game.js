@@ -3,7 +3,10 @@
 const frames = [...document.querySelectorAll("#intro .cover img")];
 const backgroundMusic = document.querySelector("#background-music");
 const buttonSound = document.querySelector("#button-sound");
-const cableSound = document.querySelector("#cable-sound");
+const portSounds = ["#cable-sound", "#cable-sound-2", "#cable-sound-3",
+  "#cable-sound-4", "#cable-sound-5", "#cable-sound-6"]
+  .map((selector) => document.querySelector(selector));
+const shockSound = document.querySelector("#shock-sound");
 const footstepSound = document.querySelector("#footstep-sound");
 const roomSounds = {
   3: document.querySelector("#living-music-sound"),
@@ -22,12 +25,14 @@ const screamSound = document.querySelector("#scream-sound");
 const endingSound = document.querySelector("#ending-sound");
 const laughSound = document.querySelector("#laugh-sound");
 const soundEffects = [
-  buttonSound, cableSound, footstepSound,
+  buttonSound, shockSound, footstepSound, ...portSounds,
   lightSwitchSound, screamSound, endingSound, laughSound, ...Object.values(roomSounds),
   ...Object.values(roomReactions),
 ];
 for (const sound of soundEffects) sound.muted = backgroundMusic.muted;
 const normalMusicVolume = 0.30;
+const wiringMusicVolume = 0.18;
+const portSoundDuration = 1_300;
 backgroundMusic.volume = normalMusicVolume;
 buttonSound.volume = 0.5;
 endingSound.volume = 0.55;
@@ -146,11 +151,27 @@ function startMusicOnInteraction(event) {
 
 document.addEventListener("click", startMusicOnInteraction);
 document.addEventListener("keydown", startMusicOnInteraction);
+let activePortSound;
+let portSoundTimer;
+
+function stopPortSound() {
+  clearTimeout(portSoundTimer);
+  activePortSound?.pause();
+  activePortSound = undefined;
+}
+
 document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
-  const isPort = wireBoard.contains(button) && button !== wireConfirm;
-  playEffect(isPort ? cableSound : buttonSound);
+  const portSound = portSounds[portButtons.indexOf(button)];
+  if (portSound) {
+    stopPortSound();
+    activePortSound = portSound;
+    playEffect(portSound);
+    portSoundTimer = setTimeout(stopPortSound, portSoundDuration);
+  } else {
+    playEffect(buttonSound);
+  }
 });
 
 function playEffect(sound) {
@@ -298,12 +319,13 @@ async function showShock() {
     shock.hidden = false;
     backgroundMusic.pause();
     shock.focus();
-    playEffect(screamSound);
-    playEffect(cableSound);
+    stopPortSound();
+    playEffect(shockSound);
+    setTimeout(() => playEffect(screamSound), 450);
     setTimeout(() => {
       shock.hidden = true;
       screamSound.pause();
-      cableSound.pause();
+      shockSound.pause();
       openWiring();
       playBackgroundMusic();
     }, 3_000);
@@ -385,6 +407,7 @@ wireConfirm.addEventListener("click", async () => {
     placeRoomCharacter(resultCharacter, layered.origin, layered.facing ?? 1, 800, 496);
   }
   wiring.hidden = true;
+  backgroundMusic.volume = normalMusicVolume;
   wireOk.hidden = !showInfo;
   wireResult.dataset.room = resultAsset;
   wireResult.hidden = false;
@@ -440,6 +463,7 @@ wireResult.addEventListener("keydown", (event) => {
 
 function openWiring() {
   keys.clear();
+  backgroundMusic.volume = wiringMusicVolume;
   play.hidden = true;
   wiring.hidden = false;
   drawConnections();
